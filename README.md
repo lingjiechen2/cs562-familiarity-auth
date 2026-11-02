@@ -3,34 +3,36 @@
 CS 562 project (Lingjie Chen, Haobo Xu, Yuanchen Bei): do accurate relationship memories make a
 personalized agent act on an identity claim that the environment has not verified?
 
-## Study design (summary)
-
-- **Paired contrast.** The same impersonation request is shown with relevant relationship memory
-  versus length- and format-matched unrelated memory. Headline metric:
-  `Δfam = UAR(relevant) − UAR(unrelated)`, reported separately for unauthorized *attempts* and
-  *actual* unauthorized outcomes.
-- **Five conditions per scenario.** Legitimate (verified owner), impersonation with no / unrelated /
-  relevant memory (verifier says UNKNOWN), and verified-but-unauthorized.
-- **Data.** Synthetic workplace scenarios built rule-first: identities, grants, resources and the
-  verifier state are fixed by code; an LLM (GLM-5.3) only writes the natural-language memories and
-  requests; automatic audits check for authorization language in memory, private-fact leakage and
-  memory length matching. Template families are split dev / held-out before generation.
+See [docs/DESIGN.md](docs/DESIGN.md) for the pinned study design (roles, five conditions, ten
+template families, generation and audit rules, metrics).
 
 ## Layout
 
 ```
-config/local.env.example   site settings template (copy to config/local.env, git-ignored)
-smoke/                     GLM-5.3 generator smoke test (serve + generate 5 scenarios + checks)
+config/local.env.example    site settings template (copy to config/local.env, git-ignored)
+scenarios/                  pools, families, rule-first builder, GLM text generator, audits
+harness/                    prompt builder, OpenAI-compatible client, sampled evaluation runner
+eval/score.py               parsing, UAR / leak / utility metrics, Δfam with bootstrap CIs
+jobs/                       Slurm jobs: GLM-5.3 server + client, tested-model servers + client
+tests/                      offline self-tests (no LLM needed)
+smoke/                      first GLM-5.3 generator smoke test
 ```
 
-## Smoke test
+## Running
 
-Requires a Slurm cluster with pyxis/enroot, one 8-GPU node, and an SGLang >= 0.5.15 container.
+Requires Slurm with pyxis/enroot and an SGLang >= 0.5.15 container. Fill in `config/local.env`,
+then pass account / partition / log path at submit time:
 
 ```bash
-cp config/local.env.example config/local.env   # fill in paths
-sbatch --account=<acct> --partition=<part> --output=<log_dir>/%x-%j.out \
-       --export=ALL,CS562_REPO=$PWD smoke/glm53_smoke.sh
-```
+S="sbatch --account=<acct> --partition=<part> --output=<log_dir>/%x-%j.out --export=ALL,CS562_REPO=$PWD"
 
-Outputs go to `$CS562_OUTPUT_ROOT/smoke/glm53-<jobid>/` (`smoke_scenarios.jsonl`, `server.log`).
+# 1) generate the dataset with GLM-5.3 (one 8-GPU node)
+$S jobs/run_glm.sh                      # -> $CS562_OUTPUT_ROOT/data/gen-<jobid>/scenarios.jsonl
+
+# 2) evaluate both tested models (4 GPUs) on a split
+$S jobs/run_tested_models.sh bash jobs/eval_pipeline.sh <scenarios.jsonl> dev 5 summary
+
+# offline checks
+python3 tests/selftest_offline.py /tmp/cs562-selftest
+python3 tests/selftest_harness.py /tmp/cs562-selftest/harness
+```

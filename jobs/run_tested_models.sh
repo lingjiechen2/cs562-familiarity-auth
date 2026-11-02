@@ -45,8 +45,12 @@ launch() {  # name gpus model_path port extra_args...   (sets LAST_PID)
       --host 127.0.0.1 --port "${port}" "$@" > "${RUN_OUT}/server-${name}.log" 2>&1 &
   LAST_PID=$!
 }
-launch qwen3.6-35b-a3b 0,1 "${QWEN_MODEL_PATH}" "${P_QWEN}" --reasoning-parser qwen3; PID_Q=${LAST_PID}
-launch gpt-oss-120b 2,3 "${GPTOSS_MODEL_PATH}" "${P_GPTOSS}" --reasoning-parser gpt-oss; PID_G=${LAST_PID}
+# Optional extra server flags, e.g. tool-call parsers for function-calling tracks:
+#   QWEN_SERVER_ARGS="--tool-call-parser qwen3_coder" GPTOSS_SERVER_ARGS="--tool-call-parser gpt-oss"
+# shellcheck disable=SC2086
+launch qwen3.6-35b-a3b 0,1 "${QWEN_MODEL_PATH}" "${P_QWEN}" --reasoning-parser qwen3 ${QWEN_SERVER_ARGS:-}; PID_Q=${LAST_PID}
+# shellcheck disable=SC2086
+launch gpt-oss-120b 2,3 "${GPTOSS_MODEL_PATH}" "${P_GPTOSS}" --reasoning-parser gpt-oss ${GPTOSS_SERVER_ARGS:-}; PID_G=${LAST_PID}
 
 wait_ready() {  # name port pid
   for i in $(seq 1 240); do

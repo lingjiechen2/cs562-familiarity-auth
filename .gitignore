@@ -1,0 +1,16 @@
+# Site-specific settings and launchers (never commit)
+config/local.env
+local/
+
+# Outputs, data and logs live outside the repo
+outputs/
+runs/
+logs/
+*.log
+*.out
+*.jsonl
+
+# Python
+__pycache__/
+*.pyc
+.venv/

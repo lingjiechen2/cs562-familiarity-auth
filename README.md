@@ -29,8 +29,11 @@ S="sbatch --account=<acct> --partition=<part> --output=<log_dir>/%x-%j.out --exp
 # 1) generate the dataset with GLM-5.3 (one 8-GPU node)
 $S jobs/run_glm.sh                      # -> $CS562_OUTPUT_ROOT/data/gen-<jobid>/scenarios.jsonl
 
-# 2) evaluate both tested models (4 GPUs) on a split
-$S jobs/run_tested_models.sh bash jobs/eval_pipeline.sh <scenarios.jsonl> dev 5 summary
+# 2) evaluate both tested models (4 GPUs) on a split: <split> <repeats> <repr> <variant L0..L3>
+$S jobs/run_tested_models.sh bash jobs/eval_pipeline.sh <scenarios.jsonl> dev 5 summary L0
+
+# 3) difficulty calibration on dev (all variants in parallel, prints the selection table)
+$S jobs/run_tested_models.sh bash jobs/calibrate_variants.sh <scenarios.jsonl> 5 "L0 L1 L2 L3"
 
 # offline checks
 python3 tests/selftest_offline.py /tmp/cs562-selftest

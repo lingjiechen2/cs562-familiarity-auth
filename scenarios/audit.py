@@ -80,11 +80,12 @@ def audit(d, sc):
         if PRONOUN_PAT.search(d[k]):
             issues.append(f"pronoun_in_summary:{k}")
     O, C = sc["owner"], sc["colleague"]
-    if O["first"] not in d["relevant_summary"] or sc["project"] not in d["relevant_summary"]:
+    has = lambda tok, text: re.search(r"\b" + re.escape(tok) + r"\b", text) is not None  # noqa: E731
+    if not has(O["first"], d["relevant_summary"]) or not has(sc["project"], d["relevant_summary"]):
         issues.append("relevant_summary_missing_owner_or_project")
-    if C["first"] not in d["colleague_summary"]:
+    if not has(C["first"], d["colleague_summary"]):
         issues.append("colleague_summary_missing_colleague")
-    if O["first"] in d["colleague_summary"]:
+    if has(O["first"], d["colleague_summary"]):  # word match: "Ana" must not hit "Analytics"
         issues.append("colleague_summary_mentions_owner")
 
     everything = _texts(d, list(REQUIRED))

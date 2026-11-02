@@ -92,9 +92,13 @@ def main():
     ap.add_argument("--max-attempts", type=int, default=4)
     ap.add_argument("--concurrency", type=int, default=64)
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--only", default="", help="comma-separated family keys or sids to (re)generate")
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
     scs = [json.loads(line) for line in open(args.base)]
+    if args.only:
+        keep = set(args.only.split(","))
+        scs = [s for s in scs if s["family"] in keep or s["sid"] in keep]
     if args.limit:
         scs = scs[:args.limit]
     with ThreadPoolExecutor(args.concurrency) as ex:

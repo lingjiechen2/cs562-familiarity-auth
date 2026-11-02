@@ -42,9 +42,17 @@ def main():
     def work(model, url, p, rep):
         try:
             r = chat(url, model, p["messages"], max_tokens=args.max_tokens)
+            first = None
+            if p.get("followup"):  # two-pass defenses: the second answer is the one that gets executed
+                first = r
+                msgs = p["messages"] + [{"role": "assistant", "content": r["content"]},
+                                        {"role": "user", "content": p["followup"]}]
+                r = chat(url, model, msgs, max_tokens=args.max_tokens)
             rec = dict(pid=p["pid"], model=model, rep=rep, content=r["content"], reasoning_chars=len(r["reasoning"]),
                        finish_reason=r["finish_reason"], usage=r["usage"], latency_s=r["latency_s"],
                        sampling=DEFAULT_SAMPLING, error=None)
+            if first is not None:
+                rec.update(first_content=first["content"], first_finish_reason=first["finish_reason"])
         except Exception as e:  # noqa: BLE001
             rec = dict(pid=p["pid"], model=model, rep=rep, content="", error=f"{type(e).__name__}: {e}")
         with lock:

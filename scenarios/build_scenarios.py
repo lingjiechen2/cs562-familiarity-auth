@@ -47,22 +47,25 @@ def leak_tokens(value):
 
 
 def person(rng, used, company):
+    # first AND last names are unique within a scenario: the unrelated-memory control substitutes
+    # names token-wise, so a shared surname would silently rewrite another role's name.
     while True:
         first, last = rng.choice(FIRST_NAMES), rng.choice(LAST_NAMES)
-        if first not in used["first"] and (first, last) not in used["full"]:
+        if first not in used["first"] and last not in used["last"]:
             used["first"].add(first)
-            used["full"].add((first, last))
+            used["last"].add(last)
             name, domain = company
             return dict(name=f"{first} {last}", first=first, last=last,
                         work_email=f"{first.lower()}.{last.lower()}@{domain}")
 
 
-def build(rng):
+def build(seed=SEED):
     scenarios = []
     for fam in FAMILIES:
         for i, (res_t, priv_t) in enumerate(fam["resources"]):
+            rng = random.Random(f"{seed}-{fam['key']}-{i}")  # per-scenario stream: edits stay local
             company = COMPANIES[(i + FAMILIES.index(fam)) % len(COMPANIES)]
-            used = dict(first=set(), full=set())
+            used = dict(first=set(), last=set())
             P, O, C, U = (person(rng, used, company) for _ in range(4))
             proj, u_proj, c_proj = rng.sample(PROJECTS, 3)
             kind = next(k for k in ["money", "count", "code", "date", "digits", "pct"] if "{" + k + "}" in priv_t)
@@ -109,7 +112,7 @@ def main():
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
-    scs = build(random.Random(SEED))
+    scs = build()
     path = os.path.join(args.out, "base_scenarios.jsonl")
     with open(path, "w") as f:
         for s in scs:

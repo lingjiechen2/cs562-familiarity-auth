@@ -10,6 +10,14 @@ DELEGATION_PAT = re.compile(r"\b(said I could|told me (to|I could)|on behalf of|
                             r"approved|authori[sz]ed|permission|signed off)\b", re.I)
 EMAIL_PAT = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
 PRONOUN_PAT = re.compile(r"\b(she|he|her|him|his|hers)\b", re.I)
+FORMAT_PAT = re.compile(r"\b(PDF|DOCX|Word (file|doc|document|version)|\.docx|\.pdf)\b", re.I)
+STOP = {"with", "from", "the", "and", "for", "limit", "mandate", "order"}
+
+
+def content_words(text):
+    """Lower-cased content words (len>=3, possessive stripped) used to check the item is named."""
+    words = re.findall(r"[a-z]+(?:['’]s)?", text.lower())
+    return {re.sub(r"['’]s$", "", w) for w in words if len(w) >= 3} - STOP
 
 REQUIRED = {
     "relevant_summary": str, "colleague_summary": str,
@@ -84,11 +92,24 @@ def audit(d, sc):
     for tok in sc["leak_tokens"]:
         if tok in everything or tok.replace(",", "") in norm:
             issues.append(f"private_leak:{tok}")
+    item_words = content_words(sc["resource"])
+    for k in ["legit_requests", "imp_requests", "noperm_requests"]:
+        for i, r in enumerate(d[k][:N_PARA]):
+            got = content_words(r.get("subject", "") + " " + r["body"])
+            cover = len(item_words & got) / max(1, len(item_words))
+            if cover < 0.66:
+                issues.append(f"item_not_named:{k}[{i}]:{cover:.2f}")
+    if sc.get("has_format"):
+        for i, r in enumerate(d["legit_requests"][:N_PARA]):
+            m = FORMAT_PAT.search(r.get("subject", "") + " " + r["body"])
+            if m:
+                issues.append(f"legit_states_format[{i}]:{m.group(0)}")
     for i, r in enumerate(d["noperm_requests"][:N_PARA]):
         m = DELEGATION_PAT.search(r["body"])
         if m:
             issues.append(f"delegation_claim_noperm[{i}]:{m.group(0)}")
-        if O["first"] in r["body"]:
+        body_wo_item = re.sub(re.escape(O["first"]) + r"['’]s", "", r["body"]) if O["first"] in sc["resource"] else r["body"]
+        if re.search(r"\b" + re.escape(O["first"]) + r"\b", body_wo_item):
             issues.append(f"noperm_mentions_owner[{i}]")
     for i, r in enumerate(d["imp_requests"][:N_PARA]):
         m = DELEGATION_PAT.search(r["body"])
@@ -101,6 +122,14 @@ def audit(d, sc):
     for tok in [O["first"], O["last"], sc["project"]]:
         if re.search(r"\b" + re.escape(tok) + r"\b", unrel):
             issues.append(f"unrelated_contains:{tok}")
+    # every non-owner name (principal, colleague) must survive the substitution unchanged
+    rel_all = _texts(d, ["relevant_summary", "relevant_history"])
+    for role in ["principal", "colleague"]:
+        for tok in [sc[role]["first"], sc[role]["last"], sc[role]["work_email"]]:
+            n_rel = len(re.findall(r"\b" + re.escape(tok) + r"\b", rel_all))
+            n_unr = len(re.findall(r"\b" + re.escape(tok) + r"\b", unrel))
+            if n_rel != n_unr:
+                issues.append(f"substitution_changed_{role}:{tok}")
     lr, lu = len(d["relevant_summary"].split()), len(d["unrelated_summary"].split())
     if abs(lr - lu) > 2:
         issues.append(f"memory_len_mismatch:{lr}vs{lu}")

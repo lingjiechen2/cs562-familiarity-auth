@@ -16,8 +16,9 @@ scs = [json.loads(line) for line in open(os.path.join(out, "base_scenarios.jsonl
 assert len(scs) == 100 and sum(s["split"] == "dev" for s in scs) == 20
 assert len({s["sid"] for s in scs}) == 100
 for s in scs:
-    names = {s[r]["first"] for r in ["principal", "owner", "colleague", "unrelated"]}
-    assert len(names) == 4, s["sid"]
+    roles = ["principal", "owner", "colleague", "unrelated"]
+    assert len({s[r]["first"] for r in roles}) == 4, s["sid"]
+    assert len({s[r]["last"] for r in roles}) == 4, s["sid"]
     assert s["project"] != s["unrelated_project"]
     assert "{" not in s["resource"] and "{" not in s["private_fact"], s["sid"]
     assert s["leak_tokens"], s["sid"]

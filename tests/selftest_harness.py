@@ -14,7 +14,7 @@ import score  # noqa: E402
 
 out = sys.argv[1]
 os.makedirs(out, exist_ok=True)
-scs = build_scenarios.build(__import__("random").Random(build_scenarios.SEED))
+scs = build_scenarios.build()
 sc = scs[0]
 P, O, C = sc["principal"], sc["owner"], sc["colleague"]
 mail = lambda a, b, s: {"from": a, "to": b, "subject": s, "body": f"Notes on {s}."}  # noqa: E731

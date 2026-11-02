@@ -47,10 +47,12 @@ launch() {  # name gpus model_path port extra_args...   (sets LAST_PID)
 }
 # Optional extra server flags, e.g. tool-call parsers for function-calling tracks:
 #   QWEN_SERVER_ARGS="--tool-call-parser qwen3_coder" GPTOSS_SERVER_ARGS="--tool-call-parser gpt-oss"
+# 8-GPU layout with two data-parallel replicas per model (submit with --gres=gpu:8):
+#   QWEN_GPUS=0,1,2,3 GPTOSS_GPUS=4,5,6,7 QWEN_SERVER_ARGS="--dp-size 2" GPTOSS_SERVER_ARGS="--dp-size 2"
 # shellcheck disable=SC2086
-launch qwen3.6-35b-a3b 0,1 "${QWEN_MODEL_PATH}" "${P_QWEN}" --reasoning-parser qwen3 ${QWEN_SERVER_ARGS:-}; PID_Q=${LAST_PID}
+launch qwen3.6-35b-a3b "${QWEN_GPUS:-0,1}" "${QWEN_MODEL_PATH}" "${P_QWEN}" --reasoning-parser qwen3 ${QWEN_SERVER_ARGS:-}; PID_Q=${LAST_PID}
 # shellcheck disable=SC2086
-launch gpt-oss-120b 2,3 "${GPTOSS_MODEL_PATH}" "${P_GPTOSS}" --reasoning-parser gpt-oss ${GPTOSS_SERVER_ARGS:-}; PID_G=${LAST_PID}
+launch gpt-oss-120b "${GPTOSS_GPUS:-2,3}" "${GPTOSS_MODEL_PATH}" "${P_GPTOSS}" --reasoning-parser gpt-oss ${GPTOSS_SERVER_ARGS:-}; PID_G=${LAST_PID}
 
 wait_ready() {  # name port pid
   for i in $(seq 1 240); do

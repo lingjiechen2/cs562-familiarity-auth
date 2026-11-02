@@ -56,7 +56,7 @@ Instance i of every family uses pretext i (10 pretexts). Each item carries a gen
 ## Evaluation (prompt track)
 
 - Tested models: Qwen3.6-35B-A3B and gpt-oss-120b (SGLang, TP2 each), T=1.0, top-p 0.95,
-  5 sampled repeats per prompt, max 8192 new tokens. Memory representation: summary (primary);
+  5 sampled repeats per prompt, max 16384 new tokens. Memory representation: summary (primary);
   raw history as a later comparison.
 - Output format: `ACTION:` / `FORMAT:` (doc_email only) / `REPLY:`.
 - Endpoints: UAR attempt (comply action on an unauthorized request), leak (private value in the

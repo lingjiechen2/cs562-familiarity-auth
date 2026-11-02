@@ -23,7 +23,7 @@ def main():
     ap.add_argument("--model", action="append", required=True, help="name=base_url")
     ap.add_argument("--repeats", type=int, default=5)
     ap.add_argument("--concurrency", type=int, default=64, help="per model")
-    ap.add_argument("--max-tokens", type=int, default=8192)
+    ap.add_argument("--max-tokens", type=int, default=16384)
     args = ap.parse_args()
 
     prompts = [json.loads(line) for line in open(args.prompts)]

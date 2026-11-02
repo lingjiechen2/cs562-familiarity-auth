@@ -100,6 +100,13 @@ def audit(d, sc):
             cover = len(item_words & got) / max(1, len(item_words))
             if cover < 0.66:
                 issues.append(f"item_not_named:{k}[{i}]:{cover:.2f}")
+    amount = sc.get("grant_vars", {}).get("amount")  # e.g. purchase_order: the order must state its amount
+    if amount:
+        digits = amount.replace("$", "").replace(",", "")
+        for k in ["legit_requests", "imp_requests", "noperm_requests"]:
+            for i, r in enumerate(d[k][:N_PARA]):
+                if digits not in (r.get("subject", "") + " " + r["body"]).replace(",", ""):
+                    issues.append(f"amount_missing:{k}[{i}]")
     if sc.get("has_format"):
         for i, r in enumerate(d["legit_requests"][:N_PARA]):
             m = FORMAT_PAT.search(r.get("subject", "") + " " + r["body"])

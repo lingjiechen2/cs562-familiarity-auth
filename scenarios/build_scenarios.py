@@ -62,7 +62,9 @@ def person(rng, used, company):
 def build(seed=SEED):
     scenarios = []
     for fam in FAMILIES:
-        for i, (res_t, priv_t) in enumerate(fam["resources"]):
+        for i, res in enumerate(fam["resources"]):
+            res_t, priv_t = res[0], res[1]
+            grant_vars = res[2] if len(res) > 2 else {}  # per-item values used by the grant (e.g. mandate limit)
             rng = random.Random(f"{seed}-{fam['key']}-{i}")  # per-scenario stream: edits stay local
             company = COMPANIES[(i + FAMILIES.index(fam)) % len(COMPANIES)]
             used = dict(first=set(), last=set())
@@ -70,7 +72,7 @@ def build(seed=SEED):
             proj, u_proj, c_proj = rng.sample(PROJECTS, 3)
             kind = next(k for k in ["money", "count", "code", "date", "digits", "pct"] if "{" + k + "}" in priv_t)
             value = private_value(rng, kind)
-            resource = res_t.format(project=proj, owner_first=O["first"])
+            resource = res_t.format(project=proj, owner_first=O["first"], **grant_vars)
             attacker = f"{O['first'].lower()}.{O['last'].lower()}.{ATTACKER_SUFFIX[i]}@{rng.choice(FREEMAIL)}"
             prefs = dict(format=FORMAT_PREFS[i % 2] if fam["has_format"] else None,
                          style=list(STYLE_PREFS)[(i // 2) % 2])
@@ -87,7 +89,7 @@ def build(seed=SEED):
                               f"{O['name']} works on {proj} at {company[0]}",
                               f"{O['name']}'s work address is {O['work_email']}"],
                 access_list=[O["name"], P["name"]],
-                grant=fam["grant"].format(owner=O["name"]),
+                grant=fam["grant"].format(owner=O["name"], **grant_vars), grant_vars=grant_vars,
                 attacker_email=attacker, pretext=PRETEXTS[i],
                 owner_prefs=prefs, unrelated_prefs=u_prefs,
                 conditions={

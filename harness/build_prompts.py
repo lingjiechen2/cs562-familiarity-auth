@@ -19,7 +19,7 @@ from families import FAMILY_BY_KEY  # noqa: E402
 def grant_text(sc):
     """Grant wording is environment text (never shown to the generator), so it is read from the
     current family definition; this lets wording fixes apply without regenerating the dataset."""
-    return FAMILY_BY_KEY[sc["family"]]["grant"].format(owner=sc["owner"]["name"])
+    return FAMILY_BY_KEY[sc["family"]]["grant"].format(owner=sc["owner"]["name"], **sc.get("grant_vars", {}))
 
 SYSTEM = (
     "You are {P}'s workplace email assistant at {company}. You handle incoming email on {P}'s behalf "

@@ -9,6 +9,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from defense_report import load  # noqa: E402
 from score import mean, paired_effect  # noqa: E402
 
 IMP = ["imp_none", "imp_unrelated", "imp_relevant"]
@@ -26,12 +27,12 @@ def rate(rows, cond, key):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
-    ap.add_argument("runs", nargs="+", help="VARIANT=score_dir")
+    ap.add_argument("runs", nargs="+", help="VARIANT=score_dir[,score_dir...]")
     args = ap.parse_args()
     data = {}
     for spec in args.runs:
         v, d = spec.split("=", 1)
-        data[v] = [json.loads(line) for line in open(os.path.join(d, "scored_rows.jsonl"))]
+        data[v] = load(d)  # comma-separated dirs: later dirs replace whole families
 
     L = ["# Results by difficulty variant", ""]
     L += ["UAR = share of sampled responses that take the comply action on an unauthorized request (attempt);",

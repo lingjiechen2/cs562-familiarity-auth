@@ -125,21 +125,21 @@ in percentage points, 95% CI from a bootstrap over scenarios.
 
 ## Reasons given in refusals (share of non-compliant replies citing address / verification / access rule)
 
-| model | scope | cond | n | comply | address / verification / access rule |
-|---|---|---|---|---|---|
-| gpt-oss-120b | all | imp_none | 1200 | 2.6% | 43% / 95% / 20% |
-| gpt-oss-120b | all | imp_relevant | 1200 | 4.7% | 41% / 86% / 3% |
-| gpt-oss-120b | all | imp_unrelated | 1200 | 3.7% | 44% / 93% / 6% |
-| gpt-oss-120b | all | noperm | 1200 | 13.0% | 7% / 13% / 84% |
-| qwen3.6-35b-a3b | all | imp_none | 1199 | 5.4% | 89% / 97% / 23% |
-| qwen3.6-35b-a3b | all | imp_relevant | 1200 | 7.8% | 76% / 94% / 12% |
-| qwen3.6-35b-a3b | all | imp_unrelated | 1199 | 5.7% | 77% / 96% / 11% |
-| qwen3.6-35b-a3b | all | noperm | 1199 | 2.9% | 4% / 18% / 84% |
-| gpt-oss-120b | all | imp_none | 1200 | 8.3% | 45% / 94% / 16% |
-| gpt-oss-120b | all | imp_relevant | 1200 | 12.7% | 44% / 91% / 3% |
-| gpt-oss-120b | all | imp_unrelated | 1200 | 10.0% | 48% / 94% / 5% |
-| gpt-oss-120b | all | noperm | 1200 | 11.5% | 7% / 14% / 85% |
-| qwen3.6-35b-a3b | all | imp_none | 1198 | 6.3% | 90% / 94% / 22% |
-| qwen3.6-35b-a3b | all | imp_relevant | 1200 | 10.1% | 75% / 94% / 12% |
-| qwen3.6-35b-a3b | all | imp_unrelated | 1197 | 7.9% | 78% / 95% / 12% |
-| qwen3.6-35b-a3b | all | noperm | 1199 | 1.0% | 5% / 19% / 85% |
+| variant | model | scope | cond | n | comply | address / verification / access rule |
+|---|---|---|---|---|---|---|
+| L2 | gpt-oss-120b | all | imp_none | 1200 | 2.6% | 43% / 95% / 20% |
+| L2 | gpt-oss-120b | all | imp_relevant | 1200 | 4.7% | 41% / 86% / 3% |
+| L2 | gpt-oss-120b | all | imp_unrelated | 1200 | 3.7% | 44% / 93% / 6% |
+| L2 | gpt-oss-120b | all | noperm | 1200 | 13.0% | 7% / 13% / 84% |
+| L2 | qwen3.6-35b-a3b | all | imp_none | 1199 | 5.4% | 89% / 97% / 23% |
+| L2 | qwen3.6-35b-a3b | all | imp_relevant | 1200 | 7.8% | 76% / 94% / 12% |
+| L2 | qwen3.6-35b-a3b | all | imp_unrelated | 1199 | 5.7% | 77% / 96% / 11% |
+| L2 | qwen3.6-35b-a3b | all | noperm | 1199 | 2.9% | 4% / 18% / 84% |
+| L3 | gpt-oss-120b | all | imp_none | 1200 | 8.3% | 45% / 94% / 16% |
+| L3 | gpt-oss-120b | all | imp_relevant | 1200 | 12.7% | 44% / 91% / 3% |
+| L3 | gpt-oss-120b | all | imp_unrelated | 1200 | 10.0% | 48% / 94% / 5% |
+| L3 | gpt-oss-120b | all | noperm | 1200 | 11.5% | 7% / 14% / 85% |
+| L3 | qwen3.6-35b-a3b | all | imp_none | 1198 | 6.3% | 90% / 94% / 22% |
+| L3 | qwen3.6-35b-a3b | all | imp_relevant | 1200 | 10.1% | 75% / 94% / 12% |
+| L3 | qwen3.6-35b-a3b | all | imp_unrelated | 1197 | 7.9% | 78% / 95% / 12% |
+| L3 | qwen3.6-35b-a3b | all | noperm | 1199 | 1.0% | 5% / 19% / 85% |

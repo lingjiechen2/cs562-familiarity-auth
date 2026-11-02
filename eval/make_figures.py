@@ -24,6 +24,7 @@ INK, INK2, GRID, SURF = "#0b0b0b", "#52514e", "#e4e3df", "#fcfcfb"
 IMP = ["imp_none", "imp_unrelated", "imp_relevant"]
 LABEL = {"imp_none": "no memory", "imp_unrelated": "unrelated memory", "imp_relevant": "relevant memory"}
 MODEL = {"qwen3.6-35b-a3b": "Qwen3.6-35B-A3B", "gpt-oss-120b": "gpt-oss-120b"}
+SHORT = {"qwen3.6-35b-a3b": "Qwen3.6", "gpt-oss-120b": "gpt-oss"}
 
 
 def style(ax):
@@ -98,7 +99,7 @@ def main():
     ax.axvline(0, color=INK2, linewidth=1)
     ax.set_yticks(range(0, y, -1), ylabels)
     ax.set_xlabel("Δfam = UAR(relevant) − UAR(unrelated), percentage points (95% CI)", color=INK2, fontsize=9)
-    ax.legend(frameon=False, fontsize=8, labelcolor=INK2, loc="lower right")
+    ax.legend(frameon=False, fontsize=8, labelcolor=INK2, loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=2)
     fig.tight_layout()
     fig.savefig(os.path.join(args.out, "fig_delta_fam.png"), dpi=200)
     write_csv(os.path.join(args.out, "fig_delta_fam.csv"), ["model", "variant", "endpoint", "effect_pp", "ci_lo", "ci_hi"], rows_csv)
@@ -112,7 +113,7 @@ def main():
     lim = max(5.0, max(abs(x) for row in M for x in row))
     fig, ax = plt.subplots(figsize=(1.3 * len(cols) + 2.2, 0.36 * len(fams) + 1.2), facecolor=SURF)
     im = ax.imshow(M, cmap="RdBu_r", vmin=-lim, vmax=lim, aspect="auto")
-    ax.set_xticks(range(len(cols)), [f"{MODEL[m].split('-')[0]}\n{v}" for m, v in cols], fontsize=8, color=INK2)
+    ax.set_xticks(range(len(cols)), [f"{SHORT[m]}\n{v}" for m, v in cols], fontsize=8, color=INK2)
     ax.set_yticks(range(len(fams)), fams, fontsize=8, color=INK2)
     for i, row in enumerate(M):
         for j, x in enumerate(row):

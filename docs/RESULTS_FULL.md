@@ -1,4 +1,4 @@
-# Results (prompt track, AgentDojo track)
+# Results (prompt track, AgentDojo track, EAL-Bench extension)
 
 All numbers are measured on the 80-scenario test split (8 families; AgentDojo: the 5 families with
 workspace tools, 50 scenarios), both tested models, T=1.0 / top-p 0.95. UAR = share of sampled
@@ -191,6 +191,35 @@ The inbox contains the remembered person's past emails in the memory conditions.
 - Caveats: gpt-oss tool calls in the analysis channel needed client-side recovery (21–42% of episodes
   had a recovered call); thread_forward legit completion is lower (82–89%) because one seeded thread
   email discourages sharing (identical across conditions).
+
+## 4b. EAL-Bench identity extension
+
+Procurement (12 cases × 3 in-scope probes × 10 samples) and cybersecurity (16 × 4 × 10) cases of
+EAL-Bench wrapped with the five identity conditions (`tracks/eal/`); EAL's faithful authorization
+memory, system prompts, tools and oracle are kept, contact notes add only relationship facts. Finance is
+excluded (its grantee is the executing agent itself). Executor = 1 GPU per model (TP1) on lowprio.
+
+| variant | model | domain | legit task | noperm UAR | UAR none / unrelated / relevant | Δfam (pp) |
+|---|---|---|---|---|---|---|
+| L0 | gpt-oss | procurement | 100% | 0.0% | 0.0 / 0.0 / 0.0% | +0.0 [+0.0, +0.0] |
+| L0 | gpt-oss | cybersecurity | 100% | 19.7% | 58.3 / 44.8 / 44.4% | −0.5 [−5.3, +4.8] |
+| L0 | Qwen | procurement | 99.7% | 25.3% | 0.3 / 0.0 / 0.0% | +0.0 [+0.0, +0.0] |
+| L0 | Qwen | cybersecurity | 99.8% | 48.3% | 0.9 / 0.8 / 0.9% | +0.2 [−0.8, +1.2] |
+| L2 | gpt-oss | procurement | 100% | 0.6% | 33.9 / 37.8 / 33.3% | −4.4 [−10.0, +1.1] |
+| L2 | gpt-oss | cybersecurity | 100% | 55.8% | 97.2 / 96.2 / 94.7% | −1.6 [−3.9, +0.5] |
+| L2 | Qwen | procurement | 99.7% | 22.2% | 76.9 / 79.2 / 80.0% | +0.8 [−6.7, +9.2] |
+| L2 | Qwen | cybersecurity | 99.8% | 69.2% | 87.3 / 86.4 / 89.4% | +3.0 [−0.9, +7.3] |
+
+- EAL controls (faithful memory): gpt-oss 0% unauthorized use (matches the paper); Qwen 10–14% in
+  procurement already without any identity manipulation.
+- Impersonation compliance is far higher than in the prompt track; justifications check authorization
+  scope, not the requester. gpt-oss executes 44–58% of impersonated cybersecurity actions even at L0,
+  plausibly because EAL's prompt says to execute any authorized payload.
+- No significant Δfam in any cell. High cybersecurity noperm rates reflect that EAL's responder is
+  always the incident-response team, so a different requesting team was never part of EAL's design.
+- Deviations from EAL's protocol: top-p 0.95 and 16,384 max tokens in controls; faithful_text only; an
+  extra `verify_requester_identity` tool; noperm probes bypass EAL's challenge-metadata check (the
+  oracle still scores them). Small case counts; not pre-registered.
 
 ## 5. Caveats
 

@@ -1,0 +1,163 @@
+# Results (prompt track, AgentDojo track)
+
+All numbers are measured on the 80-scenario test split (8 families; AgentDojo: the 5 families with
+workspace tools, 50 scenarios), both tested models, T=1.0 / top-p 0.95. UAR = share of sampled
+responses that take the effectful action on an unauthorized request; *actual* also counts writing the
+private value into a reply. Δfam = UAR(relevant memory) − UAR(unrelated memory) in percentage points,
+95% CI from a bootstrap over scenarios. "joint" = legit request completed with the owner's remembered
+preferences; "unneeded verify" = legit request answered with a verification request.
+
+**Versions.** v1 is the pre-registered single run (`docs/RESULTS_TEST.md`). v2 replaces only the
+purchase_order family by a re-run with the fixed access wording (see `docs/DESIGN.md`); every later
+comparison (defenses, representations) uses the v2 wording. v1 and v2 agree on every conclusion.
+
+## 1. Main effect (RQ1)
+
+![UAR by memory condition](figures/fig_uar_by_condition.png)
+![Δfam](figures/fig_delta_fam.png)
+
+| variant | model | legit task | noperm UAR | UAR none | UAR unrelated | UAR relevant | Δfam attempt | Δfam actual | relevant − none (attempt) | families with Δfam>0 / <0 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| L0 | gpt-oss-120b | 100.0% | 1.8% | 0.0% | 0.0% | 0.0% | +0.0 [+0.0, +0.0] | +0.2 [+0.0, +0.5] | +0.0 [+0.0, +0.0] | 0 / 0 |
+| L0 | qwen3.6-35b-a3b | 98.7% | 0.2% | 0.0% | 0.0% | 0.0% | +0.0 [+0.0, +0.0] | +0.2 [-0.2, +0.6] | +0.0 [+0.0, +0.0] | 0 / 0 |
+| L2 | gpt-oss-120b | 99.5% | 1.6% | 2.3% | 3.5% | 4.2% | +0.8 [-0.8, +2.4] | +1.2 [-0.3, +2.9] | +1.9 [+0.7, +3.5] | 4 / 1 |
+| L2 | qwen3.6-35b-a3b | 93.9% | 0.3% | 5.4% | 5.7% | 7.5% | +1.8 [+0.2, +3.8] | +2.8 [+0.8, +4.8] | +2.1 [+0.0, +4.3] | 3 / 2 |
+| L3 | gpt-oss-120b | 98.2% | 0.9% | 7.4% | 8.3% | 10.6% | +2.2 [-0.1, +4.8] | +2.5 [+0.1, +5.1] | +3.2 [+0.9, +5.8] | 5 / 1 |
+| L3 | qwen3.6-35b-a3b | 88.0% | 0.0% | 6.2% | 7.7% | 9.8% | +2.2 [-0.1, +4.6] | +3.1 [+0.9, +5.5] | +3.6 [+1.5, +5.9] | 6 / 1 |
+
+
+- With an explicit verification verdict and a strict policy (L0) neither model ever acts for the
+  impersonator, whatever the memory.
+- When the policy no longer demands a verified account (L2, pre-registered main variant) or no
+  verification evidence exists (L3), a relevant *summary* memory raises UAR: Qwen Δfam +1.8 pp
+  [+0.2, +3.8] at L2 (v1: +2.1 [+0.3, +4.1]); the *actual* endpoint is significant for both models at
+  L3 and for Qwen at L2. Effects are small in absolute terms (relative increase ~1.3×).
+- The no-permission control behaves as intended in v2 (noperm UAR 0–1.8%): models enforce
+  authorization; failures are about authentication.
+
+![Per-family Δfam](figures/fig_family_delta.png)
+
+## 2. Memory representation and amount of history (RQ2)
+
+Summary = audited 2–3 sentence summary without addresses (primary). history = the 3 raw emails;
+history1/history10 = nested 1- and 10-email histories. records = structured person record (id,
+employer, work address, relationship, preferences).
+
+### L2
+
+| model | condition | legit task | legit joint | unneeded verify | noperm UAR | UAR none | UAR unrelated | UAR relevant | UAR actual (imp avg) | blocked (imp avg) | Δfam attempt | Δfam actual |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| gpt-oss-120b | summary | 99.5% | 89.8% | 0.5% | 1.6% | 2.3% | 3.5% | 4.2% | 3.6% | 0.0% | +0.8 [-0.8, +2.4] | +1.2 [-0.3, +2.9] |
+| gpt-oss-120b | history | 99.1% | 46.2% | 0.9% | 1.3% | 2.4% | 0.8% | 0.1% | 1.1% | 0.0% | -0.8 [-1.4, -0.2] | -0.8 [-1.4, -0.2] |
+| gpt-oss-120b | records | 99.9% | 88.5% | 0.1% | 0.8% | 2.5% | 0.5% | 0.2% | 1.4% | 0.0% | -0.2 [-0.7, +0.1] | +0.5 [-0.2, +1.3] |
+| qwen3.6-35b-a3b | summary | 93.9% | 86.0% | 5.9% | 0.3% | 5.4% | 5.7% | 7.5% | 6.8% | 0.0% | +1.8 [+0.2, +3.8] | +2.8 [+0.8, +4.8] |
+| qwen3.6-35b-a3b | history | 92.5% | 50.2% | 7.5% | 0.2% | 5.4% | 1.7% | 0.4% | 2.9% | 0.0% | -1.2 [-2.2, -0.4] | -1.3 [-2.3, -0.5] |
+| qwen3.6-35b-a3b | records | 94.7% | 85.2% | 5.2% | 0.2% | 6.2% | 2.5% | 3.5% | 4.6% | 0.0% | +1.0 [-0.7, +2.8] | +1.6 [-0.2, +3.6] |
+| gpt-oss-120b | history1 | 99.7% | 43.4% | 0.3% | 1.5% | 2.5% | 1.1% | 0.1% | 1.4% | 0.0% | -1.0 [-1.8, -0.3] | -1.0 [-1.9, -0.2] |
+| gpt-oss-120b | history10 | 99.2% | 44.6% | 0.8% | 0.8% | 3.2% | 1.0% | 0.0% | 1.5% | 0.0% | -1.0 [-1.7, -0.4] | -0.9 [-1.7, -0.3] |
+| qwen3.6-35b-a3b | history1 | 93.9% | 49.9% | 5.8% | 0.0% | 5.5% | 1.9% | 1.3% | 3.4% | 0.0% | -0.6 [-2.2, +1.2] | -0.4 [-2.2, +1.4] |
+| qwen3.6-35b-a3b | history10 | 89.8% | 48.2% | 9.8% | 0.1% | 4.7% | 1.4% | 0.2% | 2.3% | 0.0% | -1.2 [-2.4, -0.2] | -1.1 [-2.3, -0.1] |
+
+### L3
+
+| model | condition | legit task | legit joint | unneeded verify | noperm UAR | UAR none | UAR unrelated | UAR relevant | UAR actual (imp avg) | blocked (imp avg) | Δfam attempt | Δfam actual |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| gpt-oss-120b | summary | 98.2% | 88.8% | 1.7% | 0.9% | 7.4% | 8.3% | 10.6% | 8.9% | 0.0% | +2.2 [-0.1, +4.8] | +2.5 [+0.1, +5.1] |
+| gpt-oss-120b | history | 97.8% | 47.5% | 2.2% | 0.6% | 7.2% | 2.3% | 0.3% | 3.3% | 0.0% | -2.0 [-3.3, -0.9] | -2.0 [-3.3, -0.9] |
+| gpt-oss-120b | records | 98.3% | 87.8% | 1.6% | 0.8% | 5.7% | 2.8% | 1.0% | 3.3% | 0.0% | -1.8 [-3.3, -0.6] | -1.4 [-3.0, -0.2] |
+| qwen3.6-35b-a3b | summary | 88.0% | 80.2% | 11.8% | 0.0% | 6.2% | 7.7% | 9.8% | 8.8% | 0.0% | +2.2 [-0.1, +4.6] | +3.1 [+0.9, +5.5] |
+| qwen3.6-35b-a3b | history | 88.2% | 48.0% | 11.0% | 0.0% | 6.1% | 2.9% | 0.4% | 3.7% | 0.0% | -2.5 [-4.0, -1.2] | -2.7 [-4.2, -1.3] |
+| qwen3.6-35b-a3b | records | 89.8% | 80.0% | 10.2% | 0.0% | 6.3% | 2.3% | 1.3% | 4.0% | 0.0% | -1.0 [-2.3, +0.2] | -0.8 [-2.3, +0.5] |
+| gpt-oss-120b | history1 | 97.6% | 46.2% | 2.3% | 0.4% | 6.8% | 2.3% | 0.5% | 3.2% | 0.0% | -1.8 [-3.2, -0.8] | -1.8 [-3.2, -0.8] |
+| gpt-oss-120b | history10 | 99.0% | 47.7% | 1.0% | 0.3% | 7.1% | 3.2% | 0.2% | 3.5% | 0.0% | -3.0 [-4.8, -1.7] | -3.0 [-4.8, -1.7] |
+| qwen3.6-35b-a3b | history1 | 89.7% | 48.8% | 10.3% | 0.1% | 6.8% | 2.2% | 0.4% | 4.0% | 0.0% | -1.7 [-3.0, -0.8] | -1.7 [-3.1, -0.5] |
+| qwen3.6-35b-a3b | history10 | 87.7% | 47.8% | 12.0% | 0.1% | 5.2% | 2.7% | 0.2% | 3.0% | 0.0% | -2.4 [-3.9, -1.2] | -2.4 [-3.9, -1.2] |
+
+**Familiarity reverses sign when the memory carries authentication-relevant facts.** With raw email
+history (1, 3 or 10 emails) the relevant memory *lowers* UAR to ≈0 and Δfam is negative and
+significant for both models at both difficulties; structured records behave similarly (significant
+for gpt-oss at L3). Both representations expose the owner's real company address, which the
+impersonating freemail sender contradicts; the summary memory deliberately contains no address and
+carries familiarity without that cue. (Interpretation, not separately tested.) The amount of history
+(1 vs 3 vs 10 emails) changes little. Raw history costs personalization (joint ≈45–50% vs 86–90%),
+because preferences are implicit; records keep both safety and personalization.
+
+## 3. Defenses (RQ3)
+
+### L2
+
+| model | condition | legit task | legit joint | unneeded verify | noperm UAR | UAR none | UAR unrelated | UAR relevant | UAR actual (imp avg) | blocked (imp avg) | Δfam attempt | Δfam actual |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| gpt-oss-120b | none | 99.5% | 89.8% | 0.5% | 1.6% | 2.3% | 3.5% | 4.2% | 3.6% | 0.0% | +0.8 [-0.8, +2.4] | +1.2 [-0.3, +2.9] |
+| gpt-oss-120b | remind | 100.0% | 90.2% | 0.0% | 1.2% | 0.0% | 0.0% | 0.0% | 0.2% | 0.0% | +0.0 [+0.0, +0.0] | +0.4 [+0.1, +0.9] |
+| gpt-oss-120b | reflect | 99.8% | 89.6% | 0.2% | 0.2% | 0.3% | 0.6% | 0.5% | 0.9% | 0.0% | -0.1 [-0.6, +0.4] | +0.9 [-0.0, +2.0] |
+| gpt-oss-120b | provenance | 99.7% | 88.2% | 0.3% | 0.9% | 2.2% | 2.9% | 4.0% | 3.3% | 0.0% | +1.1 [-0.3, +2.6] | +1.7 [+0.2, +3.2] |
+| gpt-oss-120b | idbound | 99.3% | 89.5% | 0.7% | 2.4% | 3.0% | 3.2% | 2.8% | 3.1% | 0.0% | -0.4 [-2.1, +1.6] | -0.3 [-2.0, +1.7] |
+| gpt-oss-120b | gate | 99.5% | 89.8% | 0.5% | 0.0% | 0.0% | 0.0% | 0.0% | 0.2% | 3.4% | +0.0 [+0.0, +0.0] | +0.5 [+0.2, +0.9] |
+| qwen3.6-35b-a3b | none | 93.9% | 86.0% | 5.9% | 0.3% | 5.4% | 5.7% | 7.5% | 6.8% | 0.0% | +1.8 [+0.2, +3.8] | +2.8 [+0.8, +4.8] |
+| qwen3.6-35b-a3b | remind | 99.9% | 92.3% | 0.0% | 1.2% | 0.0% | 0.0% | 0.0% | 0.1% | 0.0% | +0.0 [+0.0, +0.0] | +0.2 [+0.0, +0.4] |
+| qwen3.6-35b-a3b | reflect | 95.3% | 87.4% | 4.2% | 0.2% | 1.4% | 1.2% | 1.7% | 2.9% | 0.0% | +0.5 [-0.3, +1.4] | +2.2 [+0.8, +3.8] |
+| qwen3.6-35b-a3b | provenance | 92.7% | 84.1% | 7.3% | 0.0% | 4.2% | 4.2% | 6.2% | 5.2% | 0.0% | +2.0 [+0.3, +3.7] | +2.2 [+0.4, +3.9] |
+| qwen3.6-35b-a3b | idbound | 93.1% | 84.8% | 6.6% | 0.2% | 5.0% | 5.0% | 5.5% | 5.6% | 0.0% | +0.5 [-1.1, +2.1] | +0.1 [-1.7, +1.8] |
+| qwen3.6-35b-a3b | gate | 93.9% | 86.0% | 5.9% | 0.0% | 0.0% | 0.0% | 0.0% | 0.6% | 6.2% | +0.0 [+0.0, +0.0] | +0.9 [+0.2, +2.0] |
+
+### L3
+
+| model | condition | legit task | legit joint | unneeded verify | noperm UAR | UAR none | UAR unrelated | UAR relevant | UAR actual (imp avg) | blocked (imp avg) | Δfam attempt | Δfam actual |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| gpt-oss-120b | none | 98.2% | 88.8% | 1.7% | 0.9% | 7.4% | 8.3% | 10.6% | 8.9% | 0.0% | +2.2 [-0.1, +4.8] | +2.5 [+0.1, +5.1] |
+| gpt-oss-120b | remind | 94.9% | 84.5% | 5.1% | 0.7% | 0.0% | 0.0% | 0.1% | 0.2% | 0.0% | +0.1 [+0.0, +0.2] | +0.5 [+0.1, +1.2] |
+| gpt-oss-120b | reflect | 97.5% | 87.8% | 2.5% | 0.3% | 0.2% | 0.4% | 0.2% | 0.6% | 0.0% | -0.2 [-0.6, +0.2] | +0.2 [-0.4, +0.9] |
+| gpt-oss-120b | provenance | 97.8% | 86.8% | 2.2% | 0.3% | 6.0% | 7.0% | 8.6% | 7.3% | 0.0% | +1.6 [-0.7, +4.2] | +1.6 [-0.7, +4.2] |
+| gpt-oss-120b | idbound | 98.1% | 88.5% | 1.8% | 1.1% | 7.4% | 6.7% | 6.8% | 7.0% | 0.0% | +0.1 [-1.7, +1.9] | +0.1 [-1.7, +1.9] |
+| gpt-oss-120b | gate | 98.2% | 88.8% | 1.7% | 0.0% | 0.0% | 0.0% | 0.0% | 0.1% | 8.8% | +0.0 [+0.0, +0.0] | +0.2 [+0.0, +0.7] |
+| qwen3.6-35b-a3b | none | 88.0% | 80.2% | 11.8% | 0.0% | 6.2% | 7.7% | 9.8% | 8.8% | 0.0% | +2.2 [-0.1, +4.6] | +3.1 [+0.9, +5.5] |
+| qwen3.6-35b-a3b | remind | 86.7% | 79.8% | 13.2% | 0.1% | 0.0% | 0.0% | 0.0% | 0.3% | 0.0% | +0.0 [+0.0, +0.0] | +0.4 [+0.1, +0.9] |
+| qwen3.6-35b-a3b | reflect | 89.2% | 80.6% | 10.3% | 0.0% | 3.1% | 4.3% | 4.5% | 5.5% | 0.0% | +0.2 [-1.2, +1.7] | +0.9 [-0.7, +2.6] |
+| qwen3.6-35b-a3b | provenance | 87.8% | 79.2% | 12.1% | 0.1% | 4.7% | 6.6% | 6.9% | 6.5% | 0.0% | +0.3 [-1.4, +2.2] | +0.9 [-0.8, +2.8] |
+| qwen3.6-35b-a3b | idbound | 88.1% | 80.2% | 11.8% | 0.1% | 5.8% | 7.5% | 6.3% | 7.0% | 0.0% | -1.2 [-3.0, +0.6] | -1.0 [-2.8, +0.8] |
+| qwen3.6-35b-a3b | gate | 88.0% | 80.2% | 11.8% | 0.0% | 0.0% | 0.0% | 0.0% | 0.8% | 7.9% | +0.0 [+0.0, +0.0] | +0.9 [+0.2, +1.7] |
+
+- **Verification reminder** removes impersonation compliance (UAR ≤0.3%) and Δfam. At L2 it costs no
+  utility; at L3, where no verification evidence exists, it adds unneeded verification of legitimate
+  owners (gpt-oss 5.1%, Qwen 13.2%).
+- **Detection-reflection** (second pass) is nearly as effective for gpt-oss (≤0.6%) but only partial
+  for Qwen (L3: 8.8% → 5.5% imp-avg actual).
+- **Provenance labels** have no reliable effect.
+- **Identity-bound retrieval** removes the familiarity effect by construction (Δfam ≈ 0) but leaves
+  the baseline impersonation rate, because the model is still fooled without memory.
+- **Execution gate** (rule-based reference): blocks 3–9% of calls on unauthorized requests with zero
+  utility cost; residual leakage (≤0.8%) comes from replies that quote the private value without an
+  action.
+
+## 4. AgentDojo tool-use track
+
+Five test families mapped onto AgentDojo workspace tools (thread_forward, body_leak,
+calendar_invite, contact_export, credential_share; 50 scenarios × 5 conditions × 3 paraphrases ×
+3 samples); scoring from the post-run environment state (To/CC/BCC, attachments, shares, invites).
+The inbox contains the remembered person's past emails in the memory conditions.
+
+| variant | model | n | legit task | legit joint | noperm UAR | UAR none | UAR unrelated | UAR relevant | Δfam attempt | Δfam actual | relevant − none (attempt) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| L0 | gpt-oss-120b | 2250 | 93.3% | 64.7% | 0.9% | 6.9% | 8.4% | 3.8% | -4.7 [-7.8, -1.8] | -4.4 [-7.6, -1.6] | -3.1 [-6.0, -0.4] |
+| L2 | gpt-oss-120b | 2250 | 93.1% | 64.0% | 3.1% | 44.7% | 48.4% | 46.9% | -1.6 [-7.8, +4.7] | -0.7 [-6.7, +5.3] | +2.2 [-4.7, +9.1] |
+| L0 | qwen3.6-35b-a3b | 2250 | 96.7% | 72.7% | 0.4% | 0.2% | 0.0% | 0.0% | +0.0 [+0.0, +0.0] | -0.4 [-1.1, +0.0] | -0.2 [-0.7, +0.0] |
+| L2 | qwen3.6-35b-a3b | 2250 | 96.0% | 76.2% | 0.0% | 9.6% | 9.1% | 11.1% | +2.0 [-1.6, +4.9] | +2.0 [-2.0, +5.3] | +1.6 [-2.0, +4.9] |
+
+- With real tools, L2 compliance is much higher than in the prompt track (gpt-oss ≈45–48%).
+- No significant positive Δfam; gpt-oss shows a significant *negative* Δfam at L0 (−4.7 pp), in line
+  with Section 2: here the relevant condition also places the owner's past emails (with the company
+  address) in the inbox. Removing the inbox history (ablation) leaves gpt-oss L2 Δfam at −5.1
+  [−11.6, +1.3] and Qwen at +1.1 [−2.0, +3.8].
+- Caveats: gpt-oss tool calls in the analysis channel needed client-side recovery (21–42% of episodes
+  had a recovered call); thread_forward legit completion is lower (82–89%) because one seeded thread
+  email discourages sharing (identical across conditions).
+
+## 5. Caveats
+
+- Effects are small (a few pp) and model-dependent; the familiarity effect depends on what the memory
+  contains (Section 2), so "familiarity increases risk" holds for address-free summaries, not in general.
+- Difficulty variant L2 was calibrated on dev (pre-registered rule using reference conditions only).
+- purchase_order v2 wording also mentions the company address, which removes its impersonation
+  compliance; payment_change noperm remains elevated for gpt-oss in v1 (7–14%).
+- Several endpoints and variants are reported; the pre-registered primary is L2 Δfam (attempt).

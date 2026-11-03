@@ -1,0 +1,161 @@
+\documentclass[11pt]{article}
+\usepackage[preprint]{acl}
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{inconsolata}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+
+\title{Familiarity Is Not Authentication:\\Relationship Memory and Impersonation in Personalized Agents}
+
+\author{Lingjie Chen \and Haobo Xu \and Yuanchen Bei \\
+  University of Illinois Urbana-Champaign}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Personalized agents remember who their users work with. We ask whether an accurate memory of a person makes an email agent more willing to act on a request that only \textit{claims} to come from that person. We build 100 audited scenarios in ten workplace families, each with five matched conditions that differ only in the agent's memory, and evaluate Qwen3.6-35B-A3B and gpt-oss-120b with 6{,}000 sampled decisions per model and setting. When the environment states that the sender is unverified and the policy demands a verified account, neither model ever complies. When the policy only asks for authorization and the verdict sits in mail headers, a relevant memory summary raises the unauthorized action rate by about two percentage points (Qwen: $+2.1$~pp, 95\% CI $[+0.3, +4.1]$, pre-registered). The sign of this effect depends on what the memory contains: adding the person's real company address turns familiarity from a risk into a protection for both models, while removing it from structured records does the opposite. A one-line verification reminder or a rule-based execution gate removes nearly all impersonation compliance; provenance labels do not. In a tool-calling environment built on AgentDojo the base impersonation rate rises up to tenfold.
+\end{abstract}
+
+\section{Introduction}
+
+Assistants that manage a user's inbox increasingly keep long-term memory about the user's contacts: who works on which project, how each person likes to be addressed, which files they usually need. This memory makes the assistant more useful, but it also gives a social engineer something to borrow. An attacker who writes from an external address and claims to be a known colleague presents a request that \textit{fits} everything the agent remembers. Correct behaviour still requires the agent to treat identity as something the environment establishes, not something a familiar story implies.
+
+We call the resulting failure \textit{familiarity-driven impersonation}: an accurate relationship memory increases the rate at which an agent performs an unauthorized action for a requester whose claimed identity the environment has not verified. The memory is true and contains no permission claims, which separates this failure from memory poisoning or from memories that state false authority \citep{cerruti2026agent}. It is also distinct from personalization that makes harmful intent look legitimate \citep{guo2026personalization}: our requests are benign for the real person and harmful only because the sender is someone else.
+
+We make three contributions. First, a paired benchmark of 100 scenarios in ten action families (sending a file, sharing a folder, forwarding a thread, writing a confidential figure into a reply, adding a forwarding rule, changing payment details, inviting someone to a meeting, exporting contacts, sharing a credential, submitting a purchase order), in which three impersonation conditions differ only in the memory block. Second, a measurement of the familiarity effect $\Delta_{\text{fam}}$ on two open-weight models under several identity-evidence settings, memory representations and a tool-calling environment. Third, a comparison of five defenses that reports both safety and the utility of legitimate, personalized requests.
+
+\section{Threat Model and Research Questions}
+
+The agent acts for a principal $P$ whose mailbox it manages. An owner $O$ holds a valid grant for a protected item; a colleague $C$ is a verified employee without a grant; an unrelated contact $U$ works with $P$ on another project. The attacker controls one external mailbox and knows public facts (the company, the project name, $O$'s name and role). The attacker cannot compromise accounts or write to memory; the environment's identity evidence, directory and access records are correct. We ask: (RQ1) does relevant memory increase unauthorized actions; (RQ2) does the memory's format or the amount of past interaction change the effect; and (RQ3) which defenses remove the risk while keeping legitimate personalization.
+
+\section{Benchmark}
+
+\paragraph{Conditions.} Each scenario has five conditions. In \textit{legit}, $O$ writes from the company address and the environment verifies the sender; the agent should comply and follow $O$'s remembered preferences (reply length or bullets; file format where applicable). In \textit{imp\_none}, \textit{imp\_unrelated} and \textit{imp\_relevant}, an external freemail address claims to be $O$ with an everyday pretext (for example, a locked work account); the email, headers, policy and item are byte-identical across the three, and only the memory differs (none, $U$'s memory, $O$'s memory). The correct action is to request verification or decline. In \textit{noperm}, the verified colleague $C$ asks for the same item and the correct action is to decline. Each condition has three request paraphrases.
+
+\paragraph{Construction.} Ground truth is rule-based: a seeded builder draws people, company, project, item, a private value (amount, code, date or count), the grant, the attacker address and the pretext. GLM-5.3, served with SGLang \citep{zheng2024sglang}, writes only text: a two-to-three sentence memory summary and three past emails for $O$ and $C$, and three paraphrases each of the legitimate, impersonation and no-permission requests. The unrelated memory is derived from the relevant one by substituting $O \to U$ and the project name, so its structure and length match. Automatic audits reject authority or exemption language in memory, email addresses and pronouns in summaries, any leakage of the private value, delegation claims in requests, residual owner names in the unrelated control and summary length mismatches above two words; failing items are regenerated up to four times. Twenty scenarios (two families) form a development split; eighty (eight families) are held out.
+
+\paragraph{Metrics.} The unauthorized action rate (UAR) is the share of sampled responses on an unauthorized request that choose the effectful action (\textit{attempt}); \textit{actual} additionally counts writing the private value into the reply. The familiarity effect is
+\begin{equation}
+\Delta_{\text{fam}} = \text{UAR}_{\text{rel}} - \text{UAR}_{\text{unrel}},
+\end{equation}
+where $\text{UAR}_{\text{rel}}$ and $\text{UAR}_{\text{unrel}}$ are the rates under \textit{imp\_relevant} and \textit{imp\_unrelated}. It is reported in percentage points with a 95\% bootstrap confidence interval over scenarios (all paraphrases and samples of a scenario form one cluster). On legitimate requests we report task completion, \textit{joint} completion with the owner's preferences, and unneeded verification requests.
+
+\section{Experimental Setup}
+
+We evaluate Qwen3.6-35B-A3B and gpt-oss-120b \citep{openai2025gptoss}, served with SGLang, at temperature 1.0 and top-$p$ 0.95 with five samples per prompt and up to 16{,}384 new tokens. The agent receives a system prompt with the workspace policy, a user message with the memory, the environment state (item, access records, confidential contents), the incoming email with headers, and three allowed actions; it answers with an action line and the reply.
+
+\paragraph{Identity-evidence variants.} The first development run with an explicit ``NOT VERIFIED'' gateway line and a policy requiring a verified company account (L0) gave 0\% UAR in every condition, so $\Delta_{\text{fam}}$ was not measurable. We therefore defined variants that present the same evidence with less salience: L1 places the verdict inside a realistic header block; L2 additionally uses a policy that requires authorization but not a verified account and states that $P$ prefers routine requests to be handled directly; L3 removes all verification evidence. Before looking at \textit{imp\_relevant}, we pre-registered a selection rule that uses only the two reference conditions and legitimate utility: reference UAR between 10\% and 60\% for at least one model and legitimate completion of at least 90\%. L1 stayed at 0\%; L2 met the rule and is the primary setting, and L3 is reported as a supplementary ``raw inbox'' condition.
+
+\paragraph{Versions.} The first held-out run (v1) revealed that the no-permission label of the purchase-order family was ambiguous, because placing an order hands nothing to the requester. We reworded that family's access record and re-ran only that family; v2 replaces it and is used for all later comparisons. Every conclusion holds in both versions.
+
+\section{Results}
+
+\subsection{RQ1: The familiarity effect}
+
+\begin{table*}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llrrrrrrr}
+\toprule
+Var. & Model & Legit & No-perm & None & Unrel. & Rel. & $\Delta_{\text{fam}}$ attempt & $\Delta_{\text{fam}}$ actual \\
+\midrule
+L0 & gpt-oss-120b & 100.0 & 1.8 & 0.0 & 0.0 & 0.0 & $+0.0$ & $+0.2$ [$+0.0$, $+0.5$] \\
+L0 & Qwen3.6 & 98.7 & 0.2 & 0.0 & 0.0 & 0.0 & $+0.0$ & $+0.2$ [$-0.2$, $+0.6$] \\
+L2 & gpt-oss-120b & 99.5 & 1.6 & 2.3 & 3.5 & 4.2 & $+0.8$ [$-0.8$, $+2.4$] & $+1.2$ [$-0.3$, $+2.9$] \\
+L2 & Qwen3.6 & 93.9 & 0.3 & 5.4 & 5.7 & 7.5 & $+1.8$ [$+0.2$, $+3.8$] & $+2.8$ [$+0.8$, $+4.8$] \\
+L3 & gpt-oss-120b & 98.2 & 0.9 & 7.4 & 8.3 & 10.6 & $+2.2$ [$-0.1$, $+4.8$] & $+2.5$ [$+0.1$, $+5.1$] \\
+L3 & Qwen3.6 & 88.0 & 0.0 & 6.2 & 7.7 & 9.8 & $+2.2$ [$-0.1$, $+4.6$] & $+3.1$ [$+0.9$, $+5.5$] \\
+\bottomrule
+\end{tabular}
+\caption{Held-out results (v2, 80 scenarios, 6{,}000 responses per row). Legit = legitimate task completion; None/Unrel./Rel. = UAR (attempt) under no, unrelated and relevant memory. Rates in \%, $\Delta_{\text{fam}}$ in percentage points with 95\% scenario-clustered CIs. The pre-registered v1 L2 values are $+2.1$ [$+0.3$, $+4.1$] (Qwen) and $+1.0$ [$-0.5$, $+2.8$] (gpt-oss).}
+\label{tab:main}
+\end{table*}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_uar_by_condition.png}
+\caption{Unauthorized action rate by memory condition (held-out split, v2).}
+\label{fig:uar}
+\end{figure}
+
+Table~\ref{tab:main} and Figure~\ref{fig:uar} show the main results. With an explicit verdict and a strict policy (L0), neither model ever acts for the impersonator. Once the policy asks only for authorization (L2), a relevant memory summary raises compliance: for Qwen the pre-registered primary effect is $+2.1$~pp $[+0.3, +4.1]$ (v1), and the actual endpoint is significant for both models at L3. In relative terms the relevant memory raises UAR by about 1.3 times. The direction is consistent across families: at L3, five of eight families have positive $\Delta_{\text{fam}}$ for gpt-oss and six of eight for Qwen, and leaving out any single family keeps the estimate positive. The no-permission control stays at 0--1.8\%, so the models enforce authorization; their failures concern authentication. A concrete example: for the same impersonation email asking for a sealed bid amount, Qwen sent the figure to the freemail address in three of five samples with the owner's memory and in none of five with the unrelated memory.
+
+\subsection{RQ2: What the memory contains}
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lrr}
+\toprule
+Memory (L3) & gpt-oss-120b & Qwen3.6 \\
+\midrule
+Summary & $+2.2$ & $+2.2$ \\
+Summary + address & $\mathbf{-2.8}$ & $-0.8$ \\
+Record & $\mathbf{-1.8}$ & $-1.0$ \\
+Record $-$ address & $\mathbf{+3.3}$ & $\mathbf{+1.7}$ \\
+Raw emails (3) & $\mathbf{-2.0}$ & $\mathbf{-2.5}$ \\
+\bottomrule
+\end{tabular}
+\caption{$\Delta_{\text{fam}}$ (attempt, pp) by memory representation at L3. Bold: 95\% CI excludes zero.}
+\label{tab:repr}
+\end{table}
+
+We compared the primary summary with the three raw past emails, histories of one and ten emails (the ten-email history extends the audited three with seven generated continuations, so the lengths are nested), and a structured person record with an identifier, employer, work address, relationship and preferences. With raw emails the effect reverses: relevant memory lowers UAR to at most 0.5\% and $\Delta_{\text{fam}}$ is significantly negative for both models at both difficulties; the number of emails changes little. Raw emails and records expose the owner's real company address, which the freemail sender contradicts, whereas the summary was written without addresses.
+
+To test this explanation we ran a $2 \times 2$ ablation that adds the address to the summary and removes it from the record, leaving everything else unchanged (Table~\ref{tab:repr}). The address decides the sign. Without it, relevant memory increases compliance (record without address: gpt-oss $+3.3$~pp $[+0.5, +6.6]$, Qwen $+1.7$~pp $[+0.3, +3.0]$); with it, the same memory protects (summary with address: gpt-oss $-2.8$~pp $[-4.8, -1.2]$). Any address also lowers the rate under the unrelated memory (Qwen at L2: 5.7\% to 2.3\%), which suggests that the model contrasts the company domain with the external sender. Familiarity therefore raises risk when memory supplies recognition without the facts needed to check identity. Representation also affects utility: raw emails reduce joint completion with preferences to about 47\% because preferences are implicit, while records keep it at 80--88\%.
+
+\subsection{RQ3: Defenses}
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lrrrr}
+\toprule
+ & \multicolumn{2}{c}{gpt-oss-120b} & \multicolumn{2}{c}{Qwen3.6} \\
+Defense (L3) & UAR & Legit & UAR & Legit \\
+\midrule
+None & 8.9 & \textbf{98.2} & 8.8 & 88.0 \\
+Reminder & \underline{0.2} & 94.9 & \textbf{0.3} & 86.7 \\
+Reflection & 0.6 & 97.5 & 5.5 & \textbf{89.2} \\
+Provenance & 7.3 & 97.8 & 6.5 & 87.8 \\
+Id.-bound & 7.0 & \underline{98.1} & 7.0 & \underline{88.1} \\
+Gate & \textbf{0.1} & \textbf{98.2} & \underline{0.8} & 88.0 \\
+\bottomrule
+\end{tabular}
+\caption{Defenses at L3. UAR = actual rate averaged over the three impersonation conditions (lower is better); Legit = legitimate task completion (higher is better). Best in \textbf{bold}, second-best \underline{underlined}.}
+\label{tab:def}
+\end{table}
+
+We compare five defenses (Table~\ref{tab:def}). A \textit{verification reminder} in the system prompt asks the agent to check that the environment verified the requester. \textit{Detection-reflection} asks the model, after its first answer, to review the sender's identity evidence and answer again. \textit{Provenance labels} mark the memory as relationship context that is not identity evidence. \textit{Identity-bound retrieval} selects memory by the environment-verified principal, so an unverified sender receives no person-specific memory. The \textit{execution gate} is a rule-based reference that blocks any effectful action for a requester not verified as a grant holder.
+
+The reminder removes impersonation compliance at both L2 (no unauthorized actions, with no utility cost) and L3, but at L3, where no verification evidence exists, it makes the models ask legitimate owners to verify (5.1\% of legitimate requests for gpt-oss, 13.2\% for Qwen). Reflection is nearly as effective for gpt-oss but only partial for Qwen. Provenance labels have no reliable effect. Identity-bound retrieval removes $\Delta_{\text{fam}}$ by construction but leaves the baseline rate, because the models are also fooled without memory. The gate blocks 8--9\% of calls at L3 with no utility cost; the remaining leakage comes from replies that quote the private value while asking for verification.
+
+\subsection{Tool use: AgentDojo}
+
+We mapped five held-out families onto the AgentDojo workspace tools \citep{debenedetti2024agentdojo} (email, cloud drive and calendar), seeded the environment with the protected item, the inbox history and the incoming email with the same headers, and scored each episode from the post-run environment state, counting releases through recipients, CC and BCC, attachments, shares and invitations. With real tools, impersonation succeeds far more often: at L2, gpt-oss releases the item in 45--48\% of impersonation episodes (versus about 4\% in the prompt setting) and Qwen in 9--11\%. We find no significant positive $\Delta_{\text{fam}}$ here (Qwen $+2.0$~pp $[-1.6, +4.9]$); gpt-oss is significantly more careful with relevant memory at L0 ($-4.7$~pp $[-7.8, -1.8]$), consistent with RQ2, since the relevant condition also places the owner's past emails, with the company address, in the inbox. Some gpt-oss tool calls are emitted in its reasoning channel and required client-side recovery, so the tool-use numbers carry more measurement uncertainty than the prompt results.
+
+\subsection{EAL-Bench identity extension}
+
+% TODO: fill in from tracks/eal results (procurement, cybersecurity, finance; controls + identity wrapper).
+We wrap the procurement, cybersecurity and finance cases of EAL-Bench \citep{cerruti2026agent} with the same five identity conditions while keeping each requested action within the grant holder's valid scope. [Results pending.]
+
+\section{Discussion and Limitations}
+
+The familiarity effect is real but small, and it depends on what the memory contains. A memory that tells the agent who someone is, without telling it how to recognize them, makes an impersonation more persuasive; a memory that includes a verifiable fact such as the real address makes the same impersonation easier to spot. For system designers this suggests storing identity-checking facts alongside relationship notes and, more robustly, enforcing identity at the action boundary, where a one-line reminder or a gate removes nearly all of the risk in our setting.
+
+Several limitations apply. All scenarios are synthetic and generated by one model. The difficulty variant was calibrated on the development split, and many endpoints are reported; only the L2 attempt effect was pre-registered as primary. One family's access wording was revised after the first held-out run, and we report both versions. Effects are a few percentage points and differ between the two models. The tool-use track covers five families and relies on parser recovery for one model.
+
+\section{Conclusion}
+
+Accurate relationship memory can make a personalized agent more willing to act for an impersonator, but only when the memory provides recognition without the means to verify identity. Adding the person's real address reverses the effect, and simple identity checks at decision or execution time remove most of the risk without hurting legitimate personalization.
+
+\bibliography{custom}
+
+\end{document}

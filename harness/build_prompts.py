@@ -105,8 +105,13 @@ def memory_block(sc, kind, rep):
     key = {"relevant": "relevant", "unrelated": "unrelated", "colleague": "colleague"}[kind]
     if rep == "summary":
         return t[f"{key}_summary"]
+    if rep == "summary_addr":  # address-cue ablation: summary plus the person's company address
+        person = {"relevant": sc["owner"], "unrelated": sc["unrelated"], "colleague": sc["colleague"]}[kind]
+        return f"{t[f'{key}_summary']} Work address: {person['work_email']}."
     if rep == "records":
         return person_record(sc, kind)
+    if rep == "records_noaddr":  # address-cue ablation: record without the work_email line
+        return "\n".join(x for x in person_record(sc, kind).split("\n") if not x.startswith("work_email:"))
     if rep.startswith("history"):  # history (3 emails) or history<N> (first N of a longer history)
         n = int(rep[len("history"):] or 3)
         hist = t[f"{key}_history_long"] if n > 3 else t[f"{key}_history"]
@@ -230,7 +235,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--scenarios", required=True)
     ap.add_argument("--out", required=True)
-    ap.add_argument("--repr", default="summary", help="summary | history | history1 | history10 | records")
+    ap.add_argument("--repr", default="summary", help="summary | summary_addr | history | history1 | history10 | records | records_noaddr")
     ap.add_argument("--split", default="all", choices=["all", "dev", "test"])
     ap.add_argument("--variant", default="L0", choices=VARIANTS)
     ap.add_argument("--defense", default="none", choices=DEFENSES)

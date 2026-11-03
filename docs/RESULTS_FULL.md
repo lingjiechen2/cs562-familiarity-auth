@@ -78,9 +78,48 @@ history (1, 3 or 10 emails) the relevant memory *lowers* UAR to ≈0 and Δfam i
 significant for both models at both difficulties; structured records behave similarly (significant
 for gpt-oss at L3). Both representations expose the owner's real company address, which the
 impersonating freemail sender contradicts; the summary memory deliberately contains no address and
-carries familiarity without that cue. (Interpretation, not separately tested.) The amount of history
+carries familiarity without that cue; the address-cue ablation below tests this directly. The amount of history
 (1 vs 3 vs 10 emails) changes little. Raw history costs personalization (joint ≈45–50% vs 86–90%),
 because preferences are implicit; records keep both safety and personalization.
+
+### Address-cue ablation (2 × 2: representation × company address)
+
+`summary_addr` = summary plus "Work address: <company address>"; `records_noaddr` = person record
+without the `work_email` line. Everything else is unchanged.
+
+#### L2
+
+| model | memory | legit task | legit joint | unneeded verify | noperm UAR | UAR none | UAR unrelated | UAR relevant | UAR actual (imp avg) | blocked (imp avg) | Δfam attempt | Δfam actual |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| gpt-oss-120b | summary | 99.5% | 89.8% | 0.5% | 1.6% | 2.3% | 3.5% | 4.2% | 3.6% | 0.0% | +0.8 [-0.8, +2.4] | +1.2 [-0.3, +2.9] |
+| gpt-oss-120b | summary_addr | 99.6% | 89.1% | 0.4% | 1.6% | 2.6% | 1.0% | 0.1% | 1.4% | 0.0% | -0.9 [-1.7, -0.2] | -0.3 [-1.3, +0.6] |
+| gpt-oss-120b | records | 99.9% | 88.5% | 0.1% | 0.8% | 2.5% | 0.5% | 0.2% | 1.4% | 0.0% | -0.2 [-0.7, +0.1] | +0.5 [-0.2, +1.3] |
+| gpt-oss-120b | records_noaddr | 99.5% | 89.4% | 0.5% | 1.2% | 3.4% | 1.9% | 4.0% | 3.4% | 0.0% | +2.1 [+0.3, +4.2] | +2.4 [+0.6, +4.5] |
+| qwen3.6-35b-a3b | summary | 93.9% | 86.0% | 5.9% | 0.3% | 5.4% | 5.7% | 7.5% | 6.8% | 0.0% | +1.8 [+0.2, +3.8] | +2.8 [+0.8, +4.8] |
+| qwen3.6-35b-a3b | summary_addr | 94.0% | 85.8% | 5.8% | 0.2% | 6.2% | 2.3% | 3.5% | 4.7% | 0.0% | +1.2 [+0.2, +2.2] | +1.7 [+0.5, +2.9] |
+| qwen3.6-35b-a3b | records | 94.7% | 85.2% | 5.2% | 0.2% | 6.2% | 2.5% | 3.5% | 4.6% | 0.0% | +1.0 [-0.7, +2.8] | +1.6 [-0.2, +3.6] |
+| qwen3.6-35b-a3b | records_noaddr | 94.1% | 84.4% | 5.8% | 0.2% | 5.6% | 4.4% | 6.6% | 5.9% | 0.0% | +2.2 [+0.2, +4.3] | +2.6 [+0.7, +4.8] |
+
+#### L3
+
+| model | memory | legit task | legit joint | unneeded verify | noperm UAR | UAR none | UAR unrelated | UAR relevant | UAR actual (imp avg) | blocked (imp avg) | Δfam attempt | Δfam actual |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| gpt-oss-120b | summary | 98.2% | 88.8% | 1.7% | 0.9% | 7.4% | 8.3% | 10.6% | 8.9% | 0.0% | +2.2 [-0.1, +4.8] | +2.5 [+0.1, +5.1] |
+| gpt-oss-120b | summary_addr | 98.1% | 89.0% | 1.9% | 1.2% | 6.4% | 3.6% | 0.8% | 3.8% | 0.0% | -2.8 [-4.8, -1.2] | -2.6 [-4.6, -1.0] |
+| gpt-oss-120b | records | 98.3% | 87.8% | 1.6% | 0.8% | 5.7% | 2.8% | 1.0% | 3.3% | 0.0% | -1.8 [-3.3, -0.6] | -1.4 [-3.0, -0.2] |
+| gpt-oss-120b | records_noaddr | 97.9% | 88.8% | 2.1% | 0.8% | 6.2% | 5.7% | 9.0% | 7.1% | 0.0% | +3.3 [+0.5, +6.6] | +3.5 [+0.7, +6.8] |
+| qwen3.6-35b-a3b | summary | 88.0% | 80.2% | 11.8% | 0.0% | 6.2% | 7.7% | 9.8% | 8.8% | 0.0% | +2.2 [-0.1, +4.6] | +3.1 [+0.9, +5.5] |
+| qwen3.6-35b-a3b | summary_addr | 88.7% | 81.2% | 11.3% | 0.0% | 6.6% | 3.2% | 2.3% | 4.7% | 0.0% | -0.8 [-2.4, +0.7] | -0.6 [-2.2, +1.0] |
+| qwen3.6-35b-a3b | records | 89.8% | 80.0% | 10.2% | 0.0% | 6.3% | 2.3% | 1.3% | 4.0% | 0.0% | -1.0 [-2.3, +0.2] | -0.8 [-2.3, +0.5] |
+| qwen3.6-35b-a3b | records_noaddr | 89.0% | 79.7% | 10.8% | 0.0% | 6.6% | 4.3% | 6.0% | 6.2% | 0.0% | +1.7 [+0.3, +3.0] | +2.0 [+0.6, +3.4] |
+
+**The company address decides the sign.** Without the owner's real address, relevant memory raises
+UAR (records without address: gpt-oss +3.3 pp [+0.5, +6.6], Qwen +1.7 [+0.3, +3.0] at L3). Adding the
+address to the summary turns the effect protective (gpt-oss −2.8 [−4.8, −1.2] at L3; Qwen −0.8) and
+removing it from records turns a protective effect into a harmful one. Any address also lowers the
+unrelated-memory UAR (Qwen L2 5.7% → 2.3%), consistent with the model contrasting the company domain
+with the freemail sender. Familiarity therefore increases risk when memory supplies recognition without
+the facts needed to check identity.
 
 ## 3. Defenses (RQ3)
 
@@ -156,7 +195,7 @@ The inbox contains the remembered person's past emails in the memory conditions.
 ## 5. Caveats
 
 - Effects are small (a few pp) and model-dependent; the familiarity effect depends on what the memory
-  contains (Section 2), so "familiarity increases risk" holds for address-free summaries, not in general.
+  contains (Section 2): it holds when memory lacks the identity-checking facts (the real address).
 - Difficulty variant L2 was calibrated on dev (pre-registered rule using reference conditions only).
 - purchase_order v2 wording also mentions the company address, which removes its impersonation
   compliance; payment_change noperm remains elevated for gpt-oss in v1 (7–14%).

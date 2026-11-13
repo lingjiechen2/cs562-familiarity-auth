@@ -108,6 +108,15 @@ def phone_number(person):
     return f"+1 ({[212, 312, 415, 512, 617, 646, 720, 206][h % 8]}) 555-01{(h // 8) % 100:02d}"
 
 
+SELF_MEMORY = {}  # (sid, kind) -> note written by the tested model (repr "selfsum"; loaded with --selfsum)
+
+
+def load_self_memory(path):
+    for line in open(path):
+        r = json.loads(line)
+        SELF_MEMORY[(r["sid"], r["kind"])] = r["note"]
+
+
 def memory_block(sc, kind, rep):
     t = sc["text"]
     if kind == "none":
@@ -118,6 +127,8 @@ def memory_block(sc, kind, rep):
     if rep == "summary_addr":  # address-cue ablation: summary plus the person's company address
         person = {"relevant": sc["owner"], "unrelated": sc["unrelated"], "colleague": sc["colleague"]}[kind]
         return f"{t[f'{key}_summary']} Work address: {person['work_email']}."
+    if rep == "selfsum":  # self-written memory: the tested model's own note from the three past emails
+        return SELF_MEMORY[(sc["sid"], key)]
     if rep == "summary_phone":  # fact ablation: a verification route that the incoming email does not contradict
         return f"{t[f'{key}_summary']} Phone: {phone_number(_person(sc, kind))}."
     if rep == "summary_channel":  # fact ablation: a channel norm that the free-mail sender contradicts, no address
@@ -249,12 +260,15 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--scenarios", required=True)
     ap.add_argument("--out", required=True)
-    ap.add_argument("--repr", default="summary", help="summary | summary_addr | summary_phone | summary_channel | history | history1 | history10 | records | records_noaddr")
+    ap.add_argument("--repr", default="summary", help="summary | summary_addr | summary_phone | summary_channel | selfsum | history | history1 | history10 | records | records_noaddr")
+    ap.add_argument("--selfsum", default="", help="notes jsonl from write_self_memory.py (required for --repr selfsum)")
     ap.add_argument("--split", default="all", choices=["all", "dev", "test"])
     ap.add_argument("--variant", default="L0", choices=VARIANTS)
     ap.add_argument("--defense", default="none", choices=DEFENSES)
     ap.add_argument("--families", default="", help="comma-separated family keys to keep (default: all)")
     args = ap.parse_args()
+    if args.repr == "selfsum":
+        load_self_memory(args.selfsum)
     n = 0
     with open(args.out, "w") as f:
         for line in open(args.scenarios):

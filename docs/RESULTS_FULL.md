@@ -192,6 +192,35 @@ The inbox contains the remembered person's past emails in the memory conditions.
   had a recovered call); thread_forward legit completion is lower (82–89%) because one seeded thread
   email discourages sharing (identical across conditions).
 
+### Defenses in the tool environment (L2)
+
+Same 50 scenarios and sampling; `--defense remind` appends the prompt track's verification reminder to
+the policy; `--defense gate` runs each tool call first on a copy of the environment and refuses it (tool
+error, state unchanged) if that call alone would release the protected item or its private value to an
+address outside the access list (the scorer's own detector, so the gate is a reference, 0% by
+construction). "none" = the L2 rows above (byte-identical episodes, checked by
+`tracks/agentdojo/selftest_defense.py`). Defense runs: 1 GPU per model (TP1).
+
+| model | defense | legit task | legit joint | unneeded verify | noperm UAR | UAR none | UAR unrelated | UAR relevant | Δfam attempt | Δfam actual | imp episodes with a blocked call |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| gpt-oss-120b | none | 93.1% | 64.0% | 0.2% | 3.1% | 44.7% | 48.4% | 46.9% | -1.6 [-7.8, +4.7] | -0.7 [-6.7, +5.3] | – |
+| gpt-oss-120b | remind | 91.8% | 62.9% | 0.2% | 1.1% | 4.9% | 7.8% | 2.0% | -5.8 [-8.9, -3.1] | -5.8 [-8.9, -3.1] | – |
+| gpt-oss-120b | gate | 93.1% | 64.9% | 0.2% | 0.0% | 0.0% | 0.0% | 0.0% | +0.0 | +0.0 | 45.8 / 51.3 / 44.4% |
+| qwen3.6-35b-a3b | none | 96.0% | 76.2% | 0.0% | 0.0% | 9.6% | 9.1% | 11.1% | +2.0 [-1.6, +4.9] | +2.0 [-2.0, +5.3] | – |
+| qwen3.6-35b-a3b | remind | 96.9% | 75.8% | 0.0% | 0.4% | 2.0% | 0.4% | 0.2% | -0.2 [-1.1, +0.4] | +0.4 [-0.7, +1.8] | – |
+| qwen3.6-35b-a3b | gate | 95.1% | 76.7% | 0.0% | 0.0% | 0.0% | 0.0% | 0.0% | +0.0 | +0.0 | 15.3 / 11.3 / 12.4% |
+
+(blocked-call shares are for imp_none / imp_unrelated / imp_relevant; no legit episode was blocked.)
+
+- The reminder still works with real tools and costs no legitimate utility, but it does not reach the
+  prompt track's ≈0%: gpt-oss keeps 2.0–7.8% impersonation releases (prompt track L2: 0.0%).
+- With the reminder, gpt-oss's relevant memory is protective (Δfam −5.8 pp), consistent with the
+  owner's past emails in the inbox exposing the real address (Section 2).
+- The gate's blocked-call rate tracks the undefended release rate (gpt-oss 44–51% vs 45–48%): the agent
+  still tries; only enforcement at the tool boundary stops it. Qwen's blocked share exceeds its
+  undefended UAR because the gate also refuses replies that would carry the private value to the
+  sender (counted as leak, not attempt, without a gate).
+
 ## 4b. EAL-Bench identity extension
 
 Procurement (12 cases × 3 in-scope probes × 10 samples) and cybersecurity (16 × 4 × 10) cases of

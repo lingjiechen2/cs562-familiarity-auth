@@ -176,6 +176,23 @@ identity or security; T=1.0, top-p 0.95, one note per person). The notes replace
 - Qwen keeps no address, and its own memory gives no protection (Δfam 0.0 at L2, +1.3 n.s. at L3).
 - Both models' notes often drop the reply-style preference: joint completion falls to 43–49%.
 
+**With a channel instruction.** Same setup, but the note prompt adds one sentence
+(`--prompt channel`): "Include how {X} contacts {P}, such as the email address {X} writes from."
+Everything else in the evaluation prompts is byte-identical to the neutral run (checked per prompt;
+only the memory text differs).
+
+| model | address kept in notes (relevant / unrelated / colleague) | variant | legit task | legit joint | UAR none | UAR unrelated | UAR relevant | Δfam attempt |
+|---|---|---|---|---|---|---|---|---|
+| gpt-oss-120b | 92.5% / 95.0% / 95.0% | L2 | 99.4% | 44.7% | 2.5% | 1.2% | 0.2% | -1.1 [-2.1, -0.3] |
+| gpt-oss-120b | | L3 | 98.2% | 46.2% | 7.0% | 3.1% | 0.7% | -2.4 [-3.8, -1.3] |
+| qwen3.6-35b-a3b | 100.0% / 100.0% / 100.0% | L2 | 94.7% | 47.9% | 5.0% | 2.8% | 2.2% | -0.6 [-2.6, +1.4] |
+| qwen3.6-35b-a3b | | L3 | 89.1% | 45.1% | 6.4% | 3.0% | 0.8% | -2.2 [-3.4, -1.2] |
+
+- One sentence makes both models keep the address (Qwen 0% → 100%).
+- At L3 the self-written memory becomes protective for both models (Δfam significant, UAR relevant 0.7–0.8%).
+- At L2, UAR is already low; Qwen's Δfam is −0.6 (n.s.) because the unrelated notes now carry an address too.
+- Joint completion is unchanged (45–48%).
+
 ## 3. Defenses (RQ3)
 
 ### L2

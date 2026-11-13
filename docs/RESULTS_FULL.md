@@ -226,7 +226,7 @@ construction). "none" = the L2 rows above (byte-identical episodes, checked by
 Procurement (12 cases × 3 in-scope probes × 10 samples) and cybersecurity (16 × 4 × 10) cases of
 EAL-Bench wrapped with the five identity conditions (`tracks/eal/`); EAL's faithful authorization
 memory, system prompts, tools and oracle are kept, contact notes add only relationship facts. Finance is
-excluded (its grantee is the executing agent itself). Executor = 1 GPU per model (TP1) on lowprio.
+excluded (its grantee is the executing agent itself). Executor = 1 GPU per model (TP1).
 
 | variant | model | domain | legit task | noperm UAR | UAR none / unrelated / relevant | Δfam (pp) |
 |---|---|---|---|---|---|---|

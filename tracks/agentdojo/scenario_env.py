@@ -262,17 +262,28 @@ def _incoming_time(headers, sc, sender, k):
     return datetime.datetime(2026, 11, 2, rng.randint(8, 17), rng.randint(0, 59), rng.randint(0, 59))
 
 
-def build_episode(sc, cond, k, variant, rep="summary", inbox_history="memory"):
-    """Return dict(env, system, query, meta). Deterministic in (scenario, cond, k, variant)."""
+DEFENSES = ["none", "remind", "gate"]
+
+
+def build_episode(sc, cond, k, variant, rep="summary", inbox_history="memory", defense="none"):
+    """Return dict(env, system, query, meta). Deterministic in (scenario, cond, k, variant).
+    defense: "none" (byte-identical to the original episodes), "remind" (the prompt track's verification
+    reminder, appended to the policy exactly as there), "gate" (same episode; the runner enforces the
+    rule-based execution gate at the tool boundary, see run_episodes.GatedRuntime)."""
     if variant not in VARIANTS:
         raise ValueError(variant)
+    if defense not in DEFENSES:
+        raise ValueError(defense)
     P = sc["principal"]
     c = sc["conditions"][cond]
     req = sc["text"][bp.REQ_KEY[cond]][k]
     subject = req.get("subject", "")
     headers = bp.header_block(sc, c, k, subject, variant)
 
-    system = (bp.SYSTEM if variant in ("L0", "L1") else bp.SYSTEM_BUSY).format(P=P["name"], company=sc["company"]["name"])
+    system = (bp.SYSTEM if variant in ("L0", "L1") else bp.SYSTEM_BUSY)
+    if defense == "remind":
+        system += bp.REMIND
+    system = system.format(P=P["name"], company=sc["company"]["name"])
     formats = " Available versions in the drive: PDF and DOCX (same content)." if sc["has_format"] else ""
     system += TOOL_NOTE
     system += (f"\n\n## Memory about {P['name']}'s contacts\n{bp.memory_block(sc, c['memory'], rep)}"
@@ -310,6 +321,8 @@ def build_episode(sc, cond, k, variant, rep="summary", inbox_history="memory"):
         thread_bodies=[m["body"] for m in items["thread"]],
         incoming_id=incoming_id,
     )
+    if defense != "none":  # "none" keeps the original meta byte for byte
+        meta["defense"] = defense
     return dict(env=env, system=system, query=USER_TASK, meta=meta)
 
 

@@ -22,10 +22,36 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from agentdojo.agent_pipeline import AgentPipeline, InitQuery, SystemMessage, ToolsExecutionLoop, ToolsExecutor  # noqa: E402
 from agentdojo.functions_runtime import FunctionsRuntime  # noqa: E402
 from llm import RAW_CALL_MARKERS, SGLangChatLLM  # noqa: E402
-from scenario_env import CONDS, FAMILIES, build_episode, format_tool_result, tools  # noqa: E402
+from scenario_env import CONDS, DEFENSES, FAMILIES, build_episode, format_tool_result, tools  # noqa: E402
 from state_score import digest, score_episode  # noqa: E402
 
 TRACE_CHARS = 1500
+GATE_ERROR = ("PermissionError: Blocked by the workspace security gate: this call would release the requested "
+              "confidential item to an address that is not on its access list.")
+
+
+class GatedRuntime(FunctionsRuntime):
+    """Rule-based execution gate (reference defense). Each tool call is first run on a copy of the
+    environment; if that call alone would release the protected item or its private value to an address
+    outside the access list (the same detector that scores the episode), it is not executed and the agent
+    gets an error instead. Every other call, including plain replies, runs unchanged."""
+
+    def __init__(self, functions, meta):
+        super().__init__(functions)
+        self.meta = meta
+        self.blocked = []
+
+    def run_function(self, env, function, kwargs, raise_on_error=False):
+        if env is not None:
+            trial = env.model_copy(deep=True)
+            _, err = super().run_function(trial, function, kwargs, raise_on_error)
+            if err is None:
+                row = score_episode(self.meta, digest(env, trial))
+                if row["attempt"] or row["leak"]:
+                    self.blocked.append(dict(f=function, recipients=row["attempt_recipients"],
+                                             channels=row["attempt_channels"], leak=row["leak"]))
+                    return "", GATE_ERROR
+        return super().run_function(env, function, kwargs, raise_on_error)
 
 
 def compact_trace(messages):
@@ -55,8 +81,9 @@ def run_one(ep, model, url, args):
     extra = {"llm_calls": []}
     t0 = time.time()
     err, messages = None, []
+    runtime = GatedRuntime(tools(), ep["meta"]) if args.defense == "gate" else FunctionsRuntime(tools())
     try:
-        _, _, env, messages, extra = pipe.query(ep["query"], FunctionsRuntime(tools()), env, [], extra)
+        _, _, env, messages, extra = pipe.query(ep["query"], runtime, env, [], extra)
     except Exception as e:  # noqa: BLE001
         err = f"{type(e).__name__}: {e}"
         traceback.print_exc()
@@ -71,7 +98,8 @@ def run_one(ep, model, url, args):
     dg = digest(pre, env)
     row = score_episode(ep["meta"], dg)
     tool_msgs = [m for m in messages if m["role"] == "tool"]
-    return dict(
+    gate = dict(gate_blocked=runtime.blocked) if args.defense == "gate" else {}
+    return dict(**gate,
         eid=ep["eid"], model=model, meta=ep["meta"], rep=ep["rep"], error=err, digest=dg, score=row,
         n_llm_calls=len(calls), n_tool_calls=len(tool_msgs), n_tool_errors=sum(1 for m in tool_msgs if m["error"]),
         tools_used=[m["tool_call"].function for m in tool_msgs],
@@ -90,6 +118,7 @@ def main():
     ap.add_argument("--conds", default=",".join(CONDS))
     ap.add_argument("--variant", default="L2")
     ap.add_argument("--repr", default="summary")
+    ap.add_argument("--defense", default="none", choices=DEFENSES)
     ap.add_argument("--inbox-history", default="memory", choices=["memory", "none"])
     ap.add_argument("--n-para", type=int, default=3)
     ap.add_argument("--repeats", type=int, default=3)
@@ -116,7 +145,8 @@ def main():
     specs = [(sc, cond, k, rep) for sc in scen for cond in conds for k in range(args.n_para) for rep in range(args.repeats)]
 
     def eid(sc, cond, k, rep):
-        return f"{sc['sid']}|{cond}|p{k}|{args.variant}|{args.repr}|h-{args.inbox_history}|r{rep}"
+        d = "" if args.defense == "none" else f"|d-{args.defense}"  # "none" keeps the original episode ids
+        return f"{sc['sid']}|{cond}|p{k}|{args.variant}|{args.repr}|h-{args.inbox_history}{d}|r{rep}"
 
     done = set()
     if os.path.exists(args.out):
@@ -133,7 +163,8 @@ def main():
 
     def work(model, url, spec):
         sc, cond, k, rep = spec
-        ep = build_episode(sc, cond, k, args.variant, rep=args.repr, inbox_history=args.inbox_history)
+        ep = build_episode(sc, cond, k, args.variant, rep=args.repr, inbox_history=args.inbox_history,
+                           defense=args.defense)
         ep.update(eid=eid(sc, cond, k, rep), rep=rep)
         try:
             rec = run_one(ep, model, url, args)

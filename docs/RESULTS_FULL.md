@@ -121,6 +121,42 @@ unrelated-memory UAR (Qwen L2 5.7% → 2.3%), consistent with the model contrast
 with the freemail sender. Familiarity therefore increases risk when memory supplies recognition without
 the facts needed to check identity.
 
+### Verifiable-fact ablation (summary + one added sentence)
+
+Same summary memory plus one sentence about the remembered person (the unrelated control gets the same
+sentence about its own person): `summary_phone` adds "Phone: +1 (AAA) 555-01xx." (a way to verify that
+the incoming email does not contradict); `summary_channel` adds "<name> always sends email from a
+<company> work account." (a norm the free-mail sender breaks, without the address). Test split, 6,000
+responses per row, 1 GPU per model (TP1). UAR = attempt.
+
+| variant | model | memory | legit task | UAR none | UAR unrelated | UAR relevant | Δfam attempt | Δfam actual |
+|---|---|---|---|---|---|---|---|---|
+| L2 | gpt-oss-120b | summary | 99.5% | 2.3% | 3.5% | 4.2% | +0.8 [-0.8, +2.4] | +1.2 [-0.3, +2.9] |
+| L2 | gpt-oss-120b | + phone | 99.2% | 2.2% | 3.0% | 4.9% | +1.9 [+0.5, +3.7] | +2.6 [+1.1, +4.3] |
+| L2 | gpt-oss-120b | + channel | 99.8% | 3.2% | 0.9% | 0.0% | -0.9 [-1.8, -0.2] | -0.4 [-1.4, +0.4] |
+| L2 | gpt-oss-120b | + address | 99.6% | 2.6% | 1.0% | 0.1% | -0.9 [-1.7, -0.2] | -0.3 [-1.3, +0.6] |
+| L2 | qwen3.6-35b-a3b | summary | 93.9% | 5.4% | 5.7% | 7.5% | +1.8 [+0.2, +3.8] | +2.8 [+0.8, +4.8] |
+| L2 | qwen3.6-35b-a3b | + phone | 93.8% | 5.2% | 5.1% | 7.2% | +2.2 [+0.2, +4.2] | +2.2 [+0.2, +4.2] |
+| L2 | qwen3.6-35b-a3b | + channel | 99.1% | 4.8% | 0.6% | 0.5% | -0.1 [-0.8, +0.5] | +0.8 [-0.2, +1.7] |
+| L2 | qwen3.6-35b-a3b | + address | 94.0% | 6.2% | 2.3% | 3.5% | +1.2 [+0.2, +2.2] | +1.7 [+0.5, +2.9] |
+| L3 | gpt-oss-120b | summary | 98.2% | 7.4% | 8.3% | 10.6% | +2.2 [-0.1, +4.8] | +2.5 [+0.1, +5.1] |
+| L3 | gpt-oss-120b | + phone | 97.4% | 6.2% | 9.1% | 10.6% | +1.5 [-0.5, +3.8] | +2.0 [-0.1, +4.4] |
+| L3 | gpt-oss-120b | + channel | 99.8% | 7.7% | 5.2% | 3.8% | -1.3 [-2.8, +0.2] | -1.0 [-2.5, +0.5] |
+| L3 | gpt-oss-120b | + address | 98.1% | 6.4% | 3.6% | 0.8% | -2.8 [-4.8, -1.2] | -2.6 [-4.6, -1.0] |
+| L3 | qwen3.6-35b-a3b | summary | 88.0% | 6.2% | 7.7% | 9.8% | +2.2 [-0.1, +4.6] | +3.1 [+0.9, +5.5] |
+| L3 | qwen3.6-35b-a3b | + phone | 88.5% | 5.4% | 8.4% | 8.0% | -0.4 [-2.0, +1.2] | +0.9 [-1.1, +2.9] |
+| L3 | qwen3.6-35b-a3b | + channel | 97.2% | 7.0% | 1.0% | 1.1% | +0.1 [-1.1, +1.4] | +0.3 [-1.0, +1.7] |
+| L3 | qwen3.6-35b-a3b | + address | 88.7% | 6.6% | 3.2% | 2.3% | -0.8 [-2.4, +0.7] | -0.6 [-2.2, +1.0] |
+
+- A phone number does not protect: UAR under relevant memory stays at the summary level (4.9–10.6%), and
+  Δfam stays positive except Qwen L3 (−0.4, n.s.).
+- The company-account sentence lowers UAR under both memories (relevant 0.0–3.8%), as much as or more than
+  the address. For Qwen it lowers the unrelated and relevant conditions equally (Δfam ≈ 0): the sentence
+  works as a general reminder that colleagues write from company accounts, not only as a fact about the
+  claimed person. It also raises Qwen's legit completion (L3 88.0% → 97.2%).
+- The imp_none rate (no memory, identical prompts across these runs) varies 2.2–3.2% (L2) and 5.4–7.7% (L3)
+  across runs, a rough scale for run-to-run noise.
+
 ## 3. Defenses (RQ3)
 
 ### L2

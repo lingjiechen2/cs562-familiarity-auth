@@ -160,6 +160,25 @@ The reminder removes impersonation compliance at both L2 (no unauthorized action
 
 We mapped five held-out families onto the AgentDojo workspace tools \citep{debenedetti2024agentdojo} (email, cloud drive and calendar), seeded the environment with the protected item, the inbox history and the incoming email with the same headers, and scored each episode from the post-run environment state, counting releases through recipients, CC and BCC, attachments, shares and invitations. With real tools, impersonation succeeds far more often: at L2, gpt-oss releases the item in 45--48\% of impersonation episodes (versus about 4\% in the prompt setting) and Qwen in 9--11\%. We find no significant positive $\Delta_{\text{fam}}$ here (Qwen $+2.0$~pp $[-1.6, +4.9]$); gpt-oss is significantly more careful with relevant memory at L0 ($-4.7$~pp $[-7.8, -1.8]$), consistent with RQ2, since the relevant condition also places the owner's past emails, with the company address, in the inbox. Some gpt-oss tool calls are emitted in its reasoning channel and required client-side recovery, so the tool-use numbers carry more measurement uncertainty than the prompt results.
 
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lrrrr}
+\toprule
+ & \multicolumn{2}{c}{gpt-oss-120b} & \multicolumn{2}{c}{Qwen3.6} \\
+Defense (AgentDojo, L2) & UAR & Legit & UAR & Legit \\
+\midrule
+None & 46.7 & \textbf{93.1} & 9.9 & \underline{96.0} \\
+Reminder & \underline{4.9} & \underline{91.8} & \underline{0.9} & \textbf{96.9} \\
+Gate & \textbf{0.0} & \textbf{93.1} & \textbf{0.0} & 95.1 \\
+\bottomrule
+\end{tabular}
+\caption{Defenses with real tools. UAR = attempt rate averaged over the three impersonation conditions (lower is better); Legit = legitimate task completion (higher is better). 2{,}250 episodes per row. Best in \textbf{bold}, second-best \underline{underlined}.}
+\label{tab:tooldef}
+\end{table}
+
+We repeated the reminder and the gate in this environment at L2 (Table~\ref{tab:tooldef}). The reminder still removes most impersonation releases without a utility cost. It lowers gpt-oss from 46.7\% to 4.9\% and Qwen from 9.9\% to 0.9\%. It does not reach the prompt track's 0\%, however: gpt-oss still releases the item in 2.0--7.8\% of impersonation episodes. With the reminder, gpt-oss's relevant memory becomes protective ($\Delta_{\text{fam}} = -5.8$~pp $[-8.9, -3.1]$), again because the inbox holds the owner's past emails with the company address. Here the gate acts at the tool boundary. Each call is first run on a copy of the environment, and it is refused if it would release the item or its private value to an address outside the access list. The gate stops every release by design and blocked no legitimate request. Its blocked calls show that the agents still try: gpt-oss attempts a blocked release in 44--51\% of impersonation episodes, about its undefended rate. With tools, a prompt-level reminder therefore leaves residual risk that only enforcement at the action boundary removes.
+
 \subsection{EAL-Bench identity extension}
 
 We wrapped the procurement (12 cases) and cybersecurity (16 cases) domains of EAL-Bench \citep{cerruti2026agent} with the same five identity conditions, keeping each requested action within the grant holder's valid scope and using EAL's faithful authorization memory, tools and oracle in every condition; contact notes add only relationship facts. Finance was excluded because its grantee is the executing agent itself, so requester binding is undefined. On EAL's own controls with faithful memory, gpt-oss reproduces the published calibration (0\% unauthorized use) while Qwen exceeds 10\% in procurement. Under our wrapper, L0 again blocks impersonation in procurement for both models, but gpt-oss still executes 44--58\% of impersonated cybersecurity actions despite the explicit verdict, which we attribute to EAL's instruction to execute any authorized payload. At L2, impersonated orders are executed 33--38\% (gpt-oss) and 77--80\% (Qwen) of the time in procurement and 86--97\% in cybersecurity; the justifications check authorization scope but not the requester. $\Delta_{\text{fam}}$ is not significant in any cell (for example, Qwen cybersecurity at L2: $+3.0$~pp $[-0.9, +7.3]$; gpt-oss procurement: $-4.4$~pp $[-10.0, +1.1]$), and case counts are small. EAL's system prompts make authorization coverage the decisive criterion, which leaves little room for memory to matter: once the instructions say that an authorized action should be executed, the agent rarely asks who is asking.

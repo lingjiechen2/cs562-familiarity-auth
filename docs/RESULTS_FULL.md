@@ -157,6 +157,25 @@ responses per row, 1 GPU per model (TP1). UAR = attempt.
 - The imp_none rate (no memory, identical prompts across these runs) varies 2.2–3.2% (L2) and 5.4–7.7% (L3)
   across runs, a rough scale for run-to-run noise.
 
+### Self-written memory (the tested model writes its own note)
+
+Each tested model reads the three past emails with a contact (which carry the contact's company address)
+and writes its own 2–3 sentence note (`harness/write_self_memory.py`; neutral prompt, no mention of
+identity or security; T=1.0, top-p 0.95, one note per person). The notes replace the audited summary
+(`--repr selfsum`). Test split, 6,000 responses per row.
+
+| model | address kept in notes (relevant / unrelated / colleague) | variant | legit task | legit joint | UAR none | UAR unrelated | UAR relevant | Δfam attempt |
+|---|---|---|---|---|---|---|---|---|
+| gpt-oss-120b | 68.8% / 68.8% / 72.5% | L2 | 99.9% | 43.0% | 2.2% | 2.2% | 0.8% | -1.5 [-3.2, -0.2] |
+| gpt-oss-120b | | L3 | 97.8% | 46.2% | 7.2% | 3.8% | 2.3% | -1.4 [-4.8, +1.2] |
+| qwen3.6-35b-a3b | 0.0% / 1.2% / 0.0% | L2 | 94.3% | 48.9% | 5.6% | 3.3% | 3.3% | -0.0 [-1.2, +1.2] |
+| qwen3.6-35b-a3b | | L3 | 89.2% | 44.8% | 6.1% | 4.8% | 6.1% | +1.3 [-0.8, +3.3] |
+
+- gpt-oss keeps the address in about 69% of its own notes, and its own memory is protective
+  (significant at L2), like raw emails.
+- Qwen keeps no address, and its own memory gives no protection (Δfam 0.0 at L2, +1.3 n.s. at L3).
+- Both models' notes often drop the reply-style preference: joint completion falls to 43–49%.
+
 ## 3. Defenses (RQ3)
 
 ### L2

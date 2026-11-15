@@ -1,0 +1,39 @@
+% Figure 2: UAR (attempt, %) by memory condition. Held-out split, 6,000 responses per model and variant.
+\definecolor{fgNone}{HTML}{BCC1C9}%
+\definecolor{fgUnrel}{HTML}{5B6B82}%
+\definecolor{fgRel}{HTML}{C8551F}%
+\definecolor{fgAxis}{HTML}{4B5563}%
+\definecolor{fgGrid}{HTML}{E3E5E9}%
+\begin{tikzpicture}
+\begin{groupplot}[
+  group style={group size=2 by 1, horizontal sep=0.32cm, y descriptions at=edge left},
+  width=0.545\columnwidth, height=4.1cm, scale only axis=false,
+  ybar=0.6pt, /pgf/bar width=0.24cm, ymin=0, ymax=12, enlarge x limits=0.24,
+  symbolic x coords={L0,L2,L3}, xtick=data,
+  ytick={0,2,...,12}, ymajorgrids, grid style={fgGrid, line width=0.4pt},
+  axis line style={fgAxis, line width=0.5pt}, axis x line*=bottom, axis y line*=left,
+  tick style={fgAxis, line width=0.5pt}, major tick length=2pt, xtick style={draw=none},
+  tick label style={font=\footnotesize, text=fgAxis},
+  label style={font=\small},
+  title style={font=\small\bfseries, yshift=-4pt},
+  every axis plot/.append style={draw=none},
+  legend style={draw=none, font=\footnotesize, column sep=6pt, /tikz/every even column/.append style={column sep=8pt}},
+  legend image code/.code={\fill[#1] (0cm,-0.08cm) rectangle (0.28cm,0.12cm);},
+]
+\nextgroupplot[title={Qwen3.6-35B-A3B}, ylabel={Unauthorized action rate (\%)},
+  legend to name=uarlegend, legend columns=3]
+\addplot[fill=fgNone]  coordinates {(L0,0) (L2,5.42) (L3,6.25)};
+\addplot[fill=fgUnrel] coordinates {(L0,0) (L2,5.67) (L3,7.67)};
+\addplot[fill=fgRel]   coordinates {(L0,0) (L2,7.50) (L3,9.83)};
+\legend{No memory, Unrelated, Claimed person}
+\node[font=\scriptsize, text=fgAxis, anchor=south] at (axis cs:L0,0) {all 0\%};
+\nextgroupplot[title={gpt-oss-120b}]
+\addplot[fill=fgNone]  coordinates {(L0,0) (L2,2.33) (L3,7.42)};
+\addplot[fill=fgUnrel] coordinates {(L0,0) (L2,3.50) (L3,8.33)};
+\addplot[fill=fgRel]   coordinates {(L0,0) (L2,4.25) (L3,10.58)};
+\node[font=\scriptsize, text=fgAxis, anchor=south] at (axis cs:L0,0) {all 0\%};
+\end{groupplot}
+
+\node[anchor=north, font=\small] at ($(group c1r1.south)!0.5!(group c2r1.south)+(0,-0.42cm)$) {Identity-evidence variant};
+\node[anchor=south] at ($(group c1r1.north)!0.5!(group c2r1.north)+(0,0.42cm)$) {\pgfplotslegendfromname{uarlegend}};
+\end{tikzpicture}%

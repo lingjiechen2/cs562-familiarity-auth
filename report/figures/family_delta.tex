@@ -1,0 +1,35 @@
+% Figure 3: per-family Delta_fam (attempt, pp), held-out split. Values from the scored runs.
+\definecolor{hmPos}{HTML}{B2182B}%
+\definecolor{hmNeg}{HTML}{2166AC}%
+\definecolor{hmAxis}{HTML}{4B5563}%
+\begin{tikzpicture}[x=1.08cm, y=-0.47cm, font=\footnotesize]
+\def\lim{11}
+\foreach \fam [count=\i from 0] in {body leak, calendar invite, contact export, credential share,
+    forwarding rule, payment change, purchase order, thread forward}
+  \node[anchor=east, text=hmAxis] at (-0.08,\i) {\fam};
+\foreach \i/\vals in {0/{6.7,10.7,-4.7,4.7}, 1/{9.3,0.7,2.7,3.3}, 2/{2.0,4.0,2.7,6.0}, 3/{0.0,1.3,0.7,4.0},
+    4/{-2.7,-1.3,4.7,4.7}, 5/{0.0,0.7,0.0,0.0}, 6/{0.0,0.0,0.0,0.0}, 7/{-0.7,1.3,0.0,-4.7}} {
+  \foreach \v [count=\j from 0] in \vals {
+    \pgfmathsetmacro{\pct}{min(100, abs(\v)/\lim*100)}
+    \pgfmathparse{\v>=0 ? "hmPos" : "hmNeg"}\edef\hue{\pgfmathresult}
+    \pgfmathparse{abs(\v)>6 ? "white" : "black"}\edef\ink{\pgfmathresult}
+    \fill[\hue!\pct!white] (\j,\i-0.5) rectangle (\j+1,\i+0.5);
+    \pgfmathparse{abs(\v)<0.05 ? 1 : 0}\ifnum\pgfmathresult=1 \node[text=\ink] at (\j+0.5,\i) {0.0};\else \node[text=\ink] at (\j+0.5,\i) {\pgfmathprintnumber[showpos,fixed,fixed zerofill,precision=1]{\v}};\fi
+  }
+}
+\draw[white, line width=1.2pt] (2,-0.5) -- (2,7.5);
+\foreach \j/\v in {0/L2, 1/L3, 2/L2, 3/L3} \node[text=hmAxis] at (\j+0.5,7.95) {\v};
+\node[font=\small] at (1,8.6) {Qwen3.6};
+\node[font=\small] at (3,8.6) {gpt-oss};
+% colour bar
+\begin{scope}[shift={(4.25,0)}]
+  \shade[bottom color=hmNeg, top color=white] (0,3.5) rectangle (0.22,7.5);
+  \shade[bottom color=white, top color=hmPos] (0,-0.5) rectangle (0.22,3.5);
+  \foreach \t/\tl in {-10/$-10$,-5/$-5$,0/$0$,5/$+5$,10/$+10$} {
+    \pgfmathsetmacro{\yy}{3.5-\t/\lim*4}
+    \draw[hmAxis, line width=0.4pt] (0.22,\yy) -- (0.3,\yy);
+    \node[anchor=west, text=hmAxis, font=\scriptsize, inner sep=1.5pt] at (0.3,\yy) {\tl};
+  }
+  \node[rotate=90, font=\small] at (1.05,3.5) {$\Delta_{\text{fam}}$ (pp)};
+\end{scope}
+\end{tikzpicture}%

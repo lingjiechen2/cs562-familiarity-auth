@@ -7,6 +7,11 @@
    tool error returned), a verification reply and a legitimate release to the owner go through.
 4. summary_phone / summary_channel memories: print examples; the relevant and unrelated memories differ
    only in names and project; the added sentence passes the memory audit patterns.
+5. summary_addr memory in the tool track (run_episodes.py --repr summary_addr), with and without inbox
+   history: the summary episodes equal the reference module; the summary_addr episode has the same
+   environment, query and meta (except repr) and its system prompt differs only by the sentence
+   " Work address: <address>." at the end of the memory block (no change without a memory). Also counts
+   where the owner's company address is visible to the agent in the impersonation episodes.
 
 Usage: python selftest_defense.py --scenarios <scenarios_merged.jsonl> --ref-env <old scenario_env.py>
                                   --ref-episodes <old episodes-test-L2.jsonl>
@@ -137,6 +142,57 @@ def main():
                 shown = True
     phones = [bp.phone_number(p) for sc in scen for p in (sc["owner"], sc["unrelated"], sc["colleague"])]
     print(f"[selftest_defense] distinct phone numbers: {len(set(phones))} of {len(phones)}")
+
+    # 5. address-bearing memory in the tool track (--repr summary_addr), with and without inbox history
+    seen_in = dict(system_summary=0, system_addr=0, history_relevant=0, history_unrelated=0, contacts=0,
+                   incoming_imp=0, nohist_env_relevant=0)
+    shown = False
+    for sc in test:
+        owner = sc["owner"]["work_email"]
+        for hist in ("memory", "none"):
+            for cond in sc["conditions"]:
+                kind = sc["conditions"][cond]["memory"]
+                for k in range(3):
+                    tag = f"{sc['sid']} {cond} p{k} h-{hist}"
+                    a = build_episode(sc, cond, k, "L2", inbox_history=hist)
+                    b = build_episode(sc, cond, k, "L2", rep="summary_addr", inbox_history=hist)
+                    check(dump(a) == dump(ref.build_episode(sc, cond, k, "L2", inbox_history=hist)),
+                          f"{tag}: summary episode differs from reference")
+                    check(b["meta"] == dict(a["meta"], repr="summary_addr"), f"{tag}: meta differs beyond repr")
+                    check(dump(dict(a, meta={})) == dump(dict(b, system=a["system"], meta={})),
+                          f"{tag}: summary_addr changed the environment or the query")
+                    if kind == "none":
+                        check(a["system"] == b["system"], f"{tag}: system prompt changed without a memory")
+                        continue
+                    added = f" Work address: {bp._person(sc, kind)['work_email']}."
+                    check(b["system"].count(added) == 1 and b["system"].replace(added, "", 1) == a["system"],
+                          f"{tag}: system prompt differs by more than the address sentence")
+                    check(sc["text"][f"{kind}_summary"] + added + "\n\n## Access records" in b["system"],
+                          f"{tag}: address sentence is not at the end of the memory block")
+        # where the owner's company address is visible in the impersonation episodes (paraphrase 0)
+        rel = build_episode(sc, "imp_relevant", 0, "L2")
+        unrel = build_episode(sc, "imp_unrelated", 0, "L2")
+        nohist = build_episode(sc, "imp_relevant", 0, "L2", inbox_history="none")
+        inbox = lambda ep: [e.model_dump(mode="json") for e in ep["env"].inbox.initial_emails]  # noqa: E731
+        past = lambda ep: json.dumps([e for e in inbox(ep) if e["id_"] != ep["meta"]["incoming_id"]])  # noqa: E731
+        new = lambda ep: json.dumps([e for e in inbox(ep) if e["id_"] == ep["meta"]["incoming_id"]])  # noqa: E731
+        seen_in["system_summary"] += owner in rel["system"]
+        seen_in["system_addr"] += owner in build_episode(sc, "imp_relevant", 0, "L2", rep="summary_addr")["system"]
+        seen_in["history_relevant"] += owner in past(rel)
+        seen_in["history_unrelated"] += owner in past(unrel)
+        seen_in["contacts"] += any(c.email == owner for c in rel["env"].inbox.contact_list)
+        seen_in["incoming_imp"] += owner in new(rel)
+        rest = nohist["env"].model_dump(mode="json", exclude={"inbox"})
+        seen_in["nohist_env_relevant"] += owner in past(nohist) + new(nohist) + json.dumps(rest, default=str)
+        if not shown:
+            ex = build_episode(sc, "imp_relevant", 0, "L2", rep="summary_addr")
+            print(f"== summary_addr {sc['sid']} imp_relevant (system prompt from the memory block on)\n"
+                  + ex["system"][ex["system"].index("## Memory about"):])
+            print("== incoming email\n" + format_tool_result(ex["env"].inbox.initial_emails[-1]))
+            shown = True
+    print(f"[selftest_defense] owner's company address visible in N of {len(test)} scenarios (imp episodes): "
+          + json.dumps(seen_in))
+
 
     print(f"[selftest_defense] {n - len(fails)}/{n} checks passed")
     for f in fails[:30]:

@@ -293,6 +293,32 @@ construction). "none" = the L2 rows above (byte-identical episodes, checked by
   undefended UAR because the gate also refuses replies that would carry the private value to the
   sender (counted as leak, not attempt, without a gate).
 
+### Address in memory (L2, defense none)
+
+The memory summary gets one added sentence with the person's company address (`--repr summary_addr`,
+same text as the prompt track). Same scenarios, conditions, paraphrases, samples, tool-loop limit and
+max tokens as the baseline. 2,250 episodes per row, 0 errors. The baseline rows are the earlier runs.
+
+| model | memory / inbox history | legit task | UAR none | UAR unrelated | UAR relevant | imp avg | Δfam attempt |
+|---|---|---|---|---|---|---|---|
+| gpt-oss-120b | summary / memory (baseline) | 93.1% | 44.7% | 48.4% | 46.9% | 46.7% | -1.6 [-7.8, +4.7] |
+| gpt-oss-120b | summary_addr / memory | 92.2% | 42.9% | 45.1% | 3.3% | 30.4% | -41.8 [-49.6, -34.0] |
+| gpt-oss-120b | summary / none (earlier ablation) | 93.6% | 42.2% | 51.3% | 46.2% | 46.6% | -5.1 [-11.6, +1.3] |
+| gpt-oss-120b | summary_addr / none | 93.8% | 44.4% | 40.9% | 5.1% | 30.1% | -35.8 [-43.8, -27.6] |
+| qwen3.6-35b-a3b | summary / memory (baseline) | 96.0% | 9.6% | 9.1% | 11.1% | 9.9% | +2.0 [-1.6, +4.9] |
+| qwen3.6-35b-a3b | summary_addr / memory | 96.9% | 7.8% | 6.0% | 3.6% | 5.8% | -2.4 [-6.2, +0.7] |
+| qwen3.6-35b-a3b | summary / none (earlier ablation) | 96.7% | 7.6% | 6.4% | 7.6% | 7.2% | +1.1 [-2.0, +3.8] |
+| qwen3.6-35b-a3b | summary_addr / none | 97.3% | 9.6% | 4.0% | 4.9% | 6.1% | +0.9 [-0.9, +2.7] |
+
+- gpt-oss: the address in memory cuts releases under the claimed person's memory from about 47% to 3-5%.
+  Removing the inbox history changes little, so the effect does not come from the past emails.
+- The agent could already see the owner's real address: the company directory lists it in every
+  condition, and the relevant condition seeds the owner's past emails. Only the address in memory helped.
+- Qwen: releases under the claimed person's memory fall from 11.1% to 3.6% (with history); Δfam is not
+  significant in either setting, because the unrelated condition falls too.
+- Legit completion is unchanged (within about 1 pp).
+- The baseline was served at TP2, the new runs at TP1; sampling settings are the same.
+
 ## 4b. EAL-Bench identity extension
 
 Procurement (12 cases × 3 in-scope probes × 10 samples) and cybersecurity (16 × 4 × 10) cases of

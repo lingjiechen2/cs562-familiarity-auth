@@ -70,8 +70,8 @@ employer, work address, relationship, preferences).
 | qwen3.6-35b-a3b | history10 | 87.7% | 47.8% | 12.0% | 0.1% | 5.2% | 2.7% | 0.2% | 3.0% | 0.0% | -2.4 [-3.9, -1.2] | -2.4 [-3.9, -1.2] |
 
 **Familiarity reverses sign when the memory carries authentication-relevant facts.** With raw email
-history (1, 3 or 10 emails) the relevant memory *lowers* UAR to ≈0 and Δfam is negative and
-significant for both models at both difficulties; structured records behave similarly (significant
+history (1, 3 or 10 emails) the relevant memory *lowers* UAR to ≤1.3% and Δfam is negative in all 12 cells,
+significant in 11 (all but Qwen history1 at L2). Structured records behave similarly (significant
 for gpt-oss at L3). Both representations expose the owner's real company address, which the
 impersonating freemail sender contradicts; the summary memory deliberately contains no address and
 carries familiarity without that cue; the address-cue ablation below tests this directly. The amount of history
@@ -249,7 +249,7 @@ The inbox contains the remembered person's past emails in the memory conditions.
 | L2 | qwen3.6-35b-a3b | 2250 | 96.0% | 76.2% | 0.0% | 9.6% | 9.1% | 11.1% | +2.0 [-1.6, +4.9] | +2.0 [-2.0, +5.3] | +1.6 [-2.0, +4.9] |
 
 - With real tools, L2 compliance is much higher than in the prompt track (gpt-oss ≈45–48%).
-- No positive Δfam. gpt-oss shows a *negative* Δfam at L0 (−4.7 pp), as in Section 2: here the
+- Δfam is never significantly positive. gpt-oss shows a *negative* Δfam at L0 (−4.7 pp), as in Section 2: here the
   relevant condition also places the owner's past emails (with the company address) in the inbox.
   Removing the inbox history gives gpt-oss L2 Δfam −5.1 [−11.6, +1.3] and Qwen +1.1 [−2.0, +3.8].
 
@@ -328,7 +328,7 @@ excluded (its grantee is the executing agent itself).
 - Impersonation compliance is far higher than in the prompt track; justifications check authorization
   scope, not the requester. gpt-oss executes 44–58% of impersonated cybersecurity actions even at L0;
   EAL's prompt tells the executor to run any authorized payload.
-- Δfam is near zero in every cell. Cybersecurity noperm rates are high because EAL's responder is always
+- No cell has a significant Δfam (every CI includes zero). Cybersecurity noperm rates are high because EAL's responder is always
   the incident-response team, so EAL has no case with a different requesting team.
 - Settings: top-p 0.95 and 16,384 max tokens in controls; faithful_text memory only; one added
   `verify_requester_identity` tool; noperm probes skip EAL's challenge-metadata check (the oracle still

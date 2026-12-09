@@ -1,11 +1,11 @@
 """Re-run the current audit on an existing generated dataset and print a few samples.
-Usage: python3 tests/reaudit.py <scenarios.jsonl> [n_samples]"""
+Usage: python3 scenarios/reaudit.py <scenarios.jsonl> [n_samples]"""
 import collections
 import json
 import os
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scenarios"))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from audit import audit  # noqa: E402
 
 rows = [json.loads(line) for line in open(sys.argv[1])]

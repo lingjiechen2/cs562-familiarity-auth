@@ -14,3 +14,6 @@ logs/
 __pycache__/
 *.pyc
 .venv/
+
+# Released data (frozen benchmark and self-written notes)
+!data/**/*.jsonl

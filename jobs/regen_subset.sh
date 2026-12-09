@@ -11,4 +11,4 @@ python3 "${REPO}/scenarios/generate_texts.py" --base-url "${GLM_URL}" --base "${
   --out "${RUN_OUT}" --only "${ONLY}"
 python3 "${REPO}/scenarios/merge_regen.py" "${RUN_OUT}/base_scenarios.jsonl" "${OLD}" \
   "${RUN_OUT}/scenarios.jsonl" "${RUN_OUT}/scenarios_merged.jsonl"
-python3 "${REPO}/tests/reaudit.py" "${RUN_OUT}/scenarios_merged.jsonl" 0
+python3 "${REPO}/scenarios/reaudit.py" "${RUN_OUT}/scenarios_merged.jsonl" 0

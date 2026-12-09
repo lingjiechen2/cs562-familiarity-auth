@@ -2,7 +2,7 @@
 loop with a scripted agent (comply / CC the attacker / verify / quote-the-thread refusal), and checks
 the state-based scores and the impersonation-triple invariants.
 
-Usage: python selftest.py --scenarios <scenarios_merged.jsonl>
+Usage: python selftest.py --scenarios data/scenarios.jsonl
 """
 import argparse
 import json

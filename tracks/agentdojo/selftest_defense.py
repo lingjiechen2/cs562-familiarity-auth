@@ -13,7 +13,7 @@
    " Work address: <address>." at the end of the memory block (no change without a memory). Also counts
    where the owner's company address is visible to the agent in the impersonation episodes.
 
-Usage: python selftest_defense.py --scenarios <scenarios_merged.jsonl> --ref-env <old scenario_env.py>
+Usage: python selftest_defense.py --scenarios data/scenarios.jsonl --ref-env <old scenario_env.py>
                                   --ref-episodes <old episodes-test-L2.jsonl>
 """
 import argparse

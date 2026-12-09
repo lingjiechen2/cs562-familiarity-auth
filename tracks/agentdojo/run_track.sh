@@ -2,11 +2,10 @@
 # Client for the AgentDojo track, run inside jobs/run_tested_models.sh (needs QWEN_URL / GPTOSS_URL).
 # Steps run in order; each step is one argument:
 #   selftest                      offline scripted-agent checks (no model)
-#   smoke                         AgentDojo workspace suite, first N_SMOKE user tasks, both models
 #   episodes:<split>:<variant>    scenario episodes (split = dev | test | sid1+sid2+...), then summary
 #   summary                       summary over every episodes-*.jsonl in the output dir
 # Settings from the environment: AGENTDOJO_PYTHON (venv python, from config/local.env),
-# SCENARIOS (scenario jsonl), REPEATS (3), CONC (episodes in flight per model, 48), N_SMOKE (10),
+# SCENARIOS (scenario jsonl), REPEATS (3), CONC (episodes in flight per model, 48),
 # AGENTDOJO_OUT (output dir; default ${CS562_OUTPUT_ROOT}/agentdojo/<job-name>-<job-id>),
 # MODELS ("qwen,gptoss"), EXTRA_ARGS (passed to run_episodes.py).
 set -euo pipefail
@@ -37,8 +36,6 @@ for step in "$@"; do
   case ${step} in
     selftest)
       "${PY}" "${HERE}/selftest.py" --scenarios "${SCEN:?SCENARIOS}" ;;
-    smoke)
-      "${PY}" "${HERE}/smoke_workspace.py" "${MARGS[@]}" --n-tasks "${N_SMOKE:-10}" --out "${OUT}/smoke" ;;
     episodes:*)
       IFS=':' read -r _ split variant <<< "${step}"
       if [[ ${split} == dev || ${split} == test || ${split} == all ]]; then SEL=(--split "${split}"); TAG=${split}

@@ -13,10 +13,18 @@ config/local.env.example    site settings template (copy to config/local.env, gi
 scenarios/                  pools, families, rule-first builder, GLM text generator, audits
 harness/                    prompt builder, OpenAI-compatible client, sampled evaluation runner
 eval/score.py               parsing, UAR / leak / utility metrics, Δfam with bootstrap CIs
+eval/                       defense, calibration and figure reports over scored runs
 jobs/                       Slurm jobs: GLM-5.3 server + client, tested-model servers + client
+tracks/agentdojo/           tool-use track on AgentDojo (scenario environment, episodes, scorer)
+tracks/eal/                 EAL-Bench wrapper (EAL-Bench itself is fetched separately, see below)
 tests/                      offline self-tests (no LLM needed)
-smoke/                      first GLM-5.3 generator smoke test
+docs/                       study design and result write-ups
+report/                     LaTeX source of the course report
+slides/                     course presentations
 ```
+
+EAL-Bench has no license, so this repository contains none of its code or data. Clone it
+yourself and point `EAL_BENCH_DIR` in `config/local.env` at the checkout.
 
 ## Running
 

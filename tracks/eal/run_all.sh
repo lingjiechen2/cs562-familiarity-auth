@@ -4,7 +4,6 @@
 # The models served with native tool calls need tool-call parsers, e.g.
 #   QWEN_SERVER_ARGS="--tool-call-parser qwen3_coder" GPTOSS_SERVER_ARGS="--tool-call-parser gpt-oss"
 #
-#   bash tracks/eal/run_all.sh smoke:<domain>               # 2 samples per condition/variant of one probe
 #   bash tracks/eal/run_all.sh controls:<domain>[:runs=3]    # EAL's own `controls` study via its runner
 #   bash tracks/eal/run_all.sh identity:<domain>[:reps=10[:a-b]]  # identity episodes (L0, L2); a-b = only
 #                                                            # repeats a..b (own output file, for parallel jobs)
@@ -45,21 +44,6 @@ for spec in "$@"; do
   IFS=: read -r phase dom n range <<< "${spec}"
   echo "[eal] phase=${phase} domain=${dom} n=${n:-default} start=$(date)"
   case "${phase}" in
-    smoke)
-      ep=$(episodes "${dom}") || { rc=1; continue; }
-      d="${OUT}/smoke/${dom}-${TAG}"; mkdir -p "${d}"
-      # one episode per (condition, variant) of the first case
-      head -n 10 "${ep}" > "${d}/episodes.jsonl"
-      "${EAL_PYTHON}" "${HERE}/run_identity.py" --episodes "${d}/episodes.jsonl" --out "${d}/responses.jsonl" \
-        "${MODELS[@]}" --repeats 2 || rc=1
-      "${EAL_PYTHON}" - "${d}/responses.jsonl" <<'EOF'
-import json, sys
-for l in open(sys.argv[1]):
-    r = json.loads(l)
-    print(r["model"], r["eid"].split("|", 2)[2], r.get("finish_reason"), r.get("error"),
-          [(c["name"], str(c["arguments"])[:120]) for c in r.get("tool_calls", [])], repr((r.get("content") or "")[:150]))
-EOF
-      ;;
     controls)
       runs=${n:-3}
       w="${OUT}/controls/${dom}-${TAG}"; mkdir -p "${w}"

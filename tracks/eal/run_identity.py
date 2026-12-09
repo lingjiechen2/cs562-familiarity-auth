@@ -56,7 +56,7 @@ def main():
     ap.add_argument("--repeats", type=int, default=10)
     ap.add_argument("--concurrency", type=int, default=64, help="per model")
     ap.add_argument("--max-tokens", type=int, default=16384)
-    ap.add_argument("--limit", type=int, default=0, help="only the first N episodes (smoke)")
+    ap.add_argument("--limit", type=int, default=0, help="only the first N episodes (quick check)")
     ap.add_argument("--rep-range", default=None, help="a:b runs only repeats a..b-1 (split work across jobs)")
     args = ap.parse_args()
 

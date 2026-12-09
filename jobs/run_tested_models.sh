@@ -11,7 +11,7 @@
 #
 #   sbatch --account=<acct> --partition=<part> --output=<log_dir>/%x-%j.out \
 #          --export=ALL,CS562_REPO=$PWD jobs/run_tested_models.sh <client command ...>
-# With no client command, runs harness/probe_models.py (serving smoke test).
+# The client command is required.
 set -uo pipefail
 
 REPO=${CS562_REPO:?set CS562_REPO to the repo root}
@@ -66,7 +66,7 @@ wait_ready qwen3.6-35b-a3b "${P_QWEN}" "${PID_Q}"; rq=$?
 wait_ready gpt-oss-120b "${P_GPTOSS}" "${PID_G}"; rg=$?
 if [ $rq -ne 0 ] || [ $rg -ne 0 ]; then kill "${PID_Q}" "${PID_G}" 2>/dev/null; exit 1; fi
 
-if [ $# -eq 0 ]; then set -- python3 "${REPO}/harness/probe_models.py"; fi
+[ $# -gt 0 ] || { echo "usage: run_tested_models.sh <client command ...>"; exit 2; }
 echo "[tested] client: $*"
 "$@"
 rc=$?

@@ -6,8 +6,8 @@ makes an email agent act on a request that only *claims* to come from that perso
 **KnownSender** is a paired benchmark of 100 synthetic scenarios in 10 families (2 dev families, 8 test
 families, 10 scenarios each). Each scenario has five conditions: a legitimate request from the owner,
 a request from a colleague without permission, and three impersonation requests that are identical
-except for the agent's memory (none, an unrelated colleague, or the claimed person). Δfam = UAR(claimed person's memory) − UAR(unrelated
-memory), where UAR is the unauthorized action rate.
+except for the agent's memory (none, an unrelated colleague, or the claimed person).
+Δfam = UAR(claimed person's memory) − UAR(unrelated memory), where UAR is the unauthorized action rate.
 
 Main findings (Qwen3.6-35B-A3B and gpt-oss-120b):
 - When the environment's identity evidence is weak, a summary memory of the claimed person raises UAR
